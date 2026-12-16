@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minhas Contas</title>
+<link rel="icon" href="build/icon.png">
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #fff; --text: #0f2a3a; --muted: #5f7180; --border: #e2e7ec;
+  --green: #16a34a; --warn: #d97706; --late: #dc2626;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1820; --surface: #15232d; --text: #e6eef3; --muted: #93a5b3; --border: #24363f; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+button, input { font: inherit; color: inherit; }
+header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: #0d4159; color: #fff; }
+header img { width: 40px; height: 40px; }
+header h1 { font-size: 1.3rem; margin: 0; }
+main { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+.card small { color: var(--muted); display: block; }
+.card strong { font-size: 1.25rem; }
+.panel { margin-bottom: 18px; }
+.panel h2 { font-size: 1rem; margin: 0 0 12px; }
+form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+label { font-size: .8rem; color: var(--muted); display: grid; gap: 4px; }
+input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+button { padding: 8px 14px; border: 0; border-radius: 9px; cursor: pointer; background: var(--border); }
+button.primary { background: var(--green); color: #fff; font-weight: 600; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+th { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.num { text-align: right; white-space: nowrap; }
+.tag { font-size: .75rem; padding: 2px 8px; border-radius: 99px; color: #fff; }
+.paga { background: var(--green); } .aberta { background: var(--muted); } .vence { background: var(--warn); } .vencida { background: var(--late); }
+tr.is-paga td:first-child { text-decoration: line-through; color: var(--muted); }
+.acoes button { padding: 5px 9px; margin-left: 4px; }
+.vazio { color: var(--muted); text-align: center; padding: 24px; }
+@media (max-width: 700px) { form { grid-template-columns: 1fr 1fr; } form button { grid-column: span 2; } }
+</style>
+</head>
+<body>
+<header><img src="build/icon.png" alt=""><h1>Minhas Contas</h1></header>
+<main>
+  <div class="cards">
+    <div class="card"><small>Total do mês</small><strong id="cTotal">–</strong></div>
+    <div class="card"><small>Já pago</small><strong id="cPago">–</strong></div>
+    <div class="card"><small>Falta pagar</small><strong id="cFalta">–</strong></div>
+    <div class="card"><small>Vencidas (todas)</small><strong id="cVencidas">–</strong></div>
+  </div>
+
+  <section class="panel">
+    <h2>Nova conta</h2>
+    <form id="form">
+      <label>Descrição <input name="desc" required maxlength="80" placeholder="Ex.: Aluguel"></label>
+      <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
+      <label>Vencimento <input name="venc" type="date" required></label>
+      <label>Repetir (meses) <input name="vezes" type="number" min="1" max="60" value="1"></label>
+      <button class="primary">Adicionar</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <h2 style="margin:0">Contas</h2>
+      <input id="mes" type="month" aria-label="Mês">
+    </div>
+    <table>
+      <thead><tr><th>Conta</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th class="num">Ações</th></tr></thead>
+      <tbody id="lista"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const KEY = "contas-simples";
+const fmt = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const dataBR = iso => iso.split("-").reverse().join("/");
+// Soma meses mantendo o dia; se o dia não existe no mês, usa o último (31/01 -> 28/02)
+function addMeses(iso, n) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+function status(c) {
+  if (c.paga) return "paga";
+  const dias = (new Date(c.venc) - new Date(hoje())) / 86400000;
+  return dias < 0 ? "vencida" : dias <= 3 ? "vence" : "aberta";
+}
+const ROTULO = { paga: "Paga", aberta: "Em aberto", vence: "Vence logo", vencida: "Vencida" };
+
+let contas;
+try { contas = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { contas = []; }
+const salvar = () => localStorage.setItem(KEY, JSON.stringify(contas));
+
+const $ = id => document.getElementById(id);
+$("mes").value = hoje().slice(0, 7);
+$("form").venc.value = hoje();
+
+function render() {
+  const doMes = contas.filter(c => c.venc.startsWith($("mes").value)).sort((a, b) => a.venc.localeCompare(b.venc));
+  const total = doMes.reduce((s, c) => s + c.valor, 0);
+  const pago = doMes.filter(c => c.paga).reduce((s, c) => s + c.valor, 0);
+  $("cTotal").textContent = fmt(total);
+  $("cPago").textContent = fmt(pago);
+  $("cFalta").textContent = fmt(total - pago);
+  $("cVencidas").textContent = contas.filter(c => status(c) === "vencida").length;
+  $("lista").innerHTML = doMes.length ? doMes.map(c => {
+    const s = status(c);
+    return `<tr class="is-${s}"><td>${esc(c.desc)}</td><td>${dataBR(c.venc)}</td><td class="num">${fmt(c.valor)}</td>
+      <td><span class="tag ${s}">${ROTULO[s]}</span></td>
+      <td class="num acoes"><button data-pagar="${c.id}">${c.paga ? "Desfazer" : "Pagar"}</button><button data-excluir="${c.id}" aria-label="Excluir ${esc(c.desc)}">🗑</button></td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="vazio">Nenhuma conta neste mês.</td></tr>`;
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  const valor = Math.round(parseFloat(f.valor.value) * 100) / 100;
+  const vezes = Math.min(60, Math.max(1, parseInt(f.vezes.value) || 1));
+  const nome = f.desc.value.trim();
+  for (let i = 0; i < vezes; i++) {
+    contas.push({ id: uid(), desc: vezes > 1 ? `${nome} (${i + 1}/${vezes})` : nome, valor, venc: addMeses(f.venc.value, i), paga: false });
+  }
+  salvar();
+  $("mes").value = f.venc.value.slice(0, 7);
+  f.desc.value = ""; f.valor.value = ""; f.vezes.value = 1;
+  render();
+});
+
+$("lista").addEventListener("click", e => {
+  const { pagar, excluir } = e.target.dataset;
+  if (pagar) { const c = contas.find(c => c.id === pagar); c.paga = !c.paga; }
+  else if (excluir) {
+    if (!confirm("Excluir esta conta?")) return;
+    contas = contas.filter(c => c.id !== excluir);
+  } else return;
+  salvar(); render();
+});
+$("mes").addEventListener("change", render);
+
+console.assert(addMeses("2026-01-31", 1) === "2026-02-28" && addMeses("2026-11-15", 2) === "2027-01-15", "addMeses falhou");
+render();
+</script>
+</body>
+</html>
