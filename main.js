@@ -43,6 +43,7 @@ ipcMain.handle('backup:abrir', (e, pasta) => {
   return shell.openPath(dir);
 });
 
+ipcMain.handle('usuario', () => require('os').userInfo().username);
 ipcMain.handle('login', (e, ligar) => {
   if (typeof ligar === 'boolean') app.setLoginItemSettings({ openAtLogin: ligar });
   return app.getLoginItemSettings().openAtLogin;

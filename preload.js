@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('minhasContas', {
   salvarBackup: (json, pasta) => ipcRenderer.invoke('backup:salvar', json, pasta),
   escolherPasta: () => ipcRenderer.invoke('backup:escolher'),
   abrirPasta: pasta => ipcRenderer.invoke('backup:abrir', pasta),
-  abrirComWindows: ligar => ipcRenderer.invoke('login', ligar) // sem argumento: só consulta
+  abrirComWindows: ligar => ipcRenderer.invoke('login', ligar), // sem argumento: só consulta
+  usuario: () => ipcRenderer.invoke('usuario')
 });

@@ -453,7 +453,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
     <div class="panel">
       <h2>🔔 Preferências</h2>
       <form class="grade" id="fCfg">
-        <label>Seu nome (aparece na saudação) <input name="nome" maxlength="30" placeholder="Ex.: Maria"></label>
+        <label>Seu nome na saudação (vazio = usuário do Windows) <input name="nome" maxlength="30" placeholder="Ex.: Maria"></label>
         <label>Avisar “vence logo” com quantos dias <input name="alerta" type="number" min="0" max="60" required></label>
         <label>Janela da conciliação (dias de diferença) <input name="janela" type="number" min="0" max="90" required></label>
         <button class="primary">Salvar</button>
@@ -523,6 +523,8 @@ const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em 
 const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
+let nomeWindows = ""; // sem nome nas Preferências, a saudação usa o usuário do Windows
+desk?.usuario().then(n => { nomeWindows = n ? n[0].toUpperCase() + n.slice(1) : ""; $("fCfg").nome.placeholder = nomeWindows || "Ex.: Maria"; render(); }).catch(() => {});
 const PLATAFORMAS = ["Shopee", "Mercado Livre", "Natura", "Outra"];
 // Fontes do Google Fonts (pacotes @fontsource-variable, só o conjunto latino), em fonts/<arquivo>.woff2
 const FONTES = { "Manrope": "manrope", "Inter": "inter", "Montserrat": "montserrat", "Raleway": "raleway", "Nunito Sans": "nunito-sans",
@@ -824,7 +826,7 @@ function renderPainel(m) {
     ["⚠️ Pendências", `${db.contas.filter(c => statusConta(c) === "vencida").length} vencida(s)`, `${db.extrato.filter(l => !l.conc).length} item(ns) do extrato a conciliar`]
   ]);
   const h = new Date().getHours();
-  const nome = db.cfg.nome ? ", " + db.cfg.nome : "";
+  const quem = db.cfg.nome || nomeWindows, nome = quem ? ", " + quem : "";
   $("ola").textContent = h < 12 ? `Bom dia${nome}! ☀️` : h < 18 ? `Boa tarde${nome}! 🌤️` : `Boa noite${nome}! 🌙`;
   $("hojeTxt").textContent = "Hoje é " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("alertas").innerHTML = alertas();
