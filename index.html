@@ -128,6 +128,9 @@ input[type=range] { width: 100%; padding: 0; }
 .alertas li .acao { margin-left: auto; padding: 4px 10px; }
 svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; }
 
+label.marcar { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: .9rem; }
+html:not(.desktop) .so-desktop { display: none !important; }
+
 [hidden] { display: none !important; }
 @media (max-width: 800px) {
   body { grid-template-columns: 1fr; }
@@ -229,8 +232,10 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
         <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
         <label>Vencimento <input name="venc" type="date" required></label>
         <label>Pagar pela conta <select name="bancoId" class="selBanco"></select></label>
+        <label class="marcar" id="boxFixa"><input type="checkbox" name="fixa"> 🔁 Conta fixa (repete todo mês)</label>
         <div class="botoes"><button class="primary" id="btConta">Adicionar</button><button type="button" id="cancConta" hidden>Cancelar</button></div>
       </form>
+      <p class="hint" id="dicaFixa" hidden>A conta do mês seguinte é criada sozinha, sempre com um mês de antecedência. Para mudar o valor, edite qualquer mês e confirme “aplicar aos próximos meses”.</p>
       <div id="boxLote" hidden>
         <form class="grade" id="fLote">
           <label>Descrição <input name="desc" required maxlength="70" placeholder="Ex.: Geladeira"></label>
@@ -261,6 +266,11 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
       <table><thead><tr><th>Conta</th><th>Categoria</th><th>Vencimento</th><th>Banco</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
       <tbody id="listaContas"></tbody></table>
     </div>
+    <details class="panel nao-imprimir" id="boxFixas">
+      <summary>🔁 Minhas contas fixas</summary>
+      <table style="margin-top:10px"><thead><tr><th>Conta</th><th>Dia</th><th>Categoria</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead><tbody id="listaFixas"></tbody></table>
+      <p class="hint">Encerrar para de criar os próximos meses (as contas já criadas continuam). Para criar uma conta fixa, marque “🔁 Conta fixa” ao cadastrar.</p>
+    </details>
     <details class="panel nao-imprimir" id="boxCats">
       <summary>🏷️ Minhas categorias</summary>
       <form class="botoes" id="fCatNova" style="margin:12px 0">
@@ -398,12 +408,23 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
         <label>Janela da conciliação (dias de diferença) <input name="janela" type="number" min="0" max="90" required></label>
         <button class="primary">Salvar</button>
       </form>
+      <div style="display:grid;gap:8px;margin-top:14px">
+        <label class="marcar"><input type="checkbox" id="chkNotificar"> 🔔 Avisar vencimentos com notificação do Windows (uma vez por dia)</label>
+        <label class="marcar so-desktop"><input type="checkbox" id="chkLogin"> 🚀 Abrir o Minhas Contas quando o computador ligar</label>
+      </div>
     </div>
     <div class="panel">
       <h2>💾 Backup</h2>
+      <div class="so-desktop" style="margin-bottom:14px">
+        <div>Backup automático <b>ligado</b>: ao abrir o app e a cada 6 horas, guardando os 30 mais recentes.</div>
+        <div class="hint" id="infoBackup"></div>
+        <div class="botoes" style="margin-top:8px"><button class="primary" id="btBackupAgora">💾 Fazer backup agora</button>
+          <button id="btPastaBackup">📁 Escolher pasta…</button><button id="btAbrirBackups">📂 Abrir pasta dos backups</button></div>
+        <p class="hint">Dica: escolha uma pasta do Google Drive ou OneDrive para ter uma cópia fora deste computador.</p>
+      </div>
       <div class="botoes"><button id="btExport">Exportar backup (.json)</button>
       <label style="display:inline-grid">Restaurar backup <input type="file" id="arqBackup" accept=".json"></label></div>
-      <p class="hint">Os dados ficam só neste computador. Faça backup com frequência.</p>
+      <p class="hint">Para restaurar, escolha um arquivo da pasta de backups ou um exportado. Antes de restaurar ou apagar, o app faz um backup automático.</p>
     </div>
     <div class="panel">
       <h2>⚠️ Zona de perigo</h2>
@@ -441,10 +462,12 @@ function toast(msg) { $("toast").textContent = msg; $("toast").classList.add("on
 /* ---------- armazenamento ---------- */
 // "contas" mantém a chave da primeira versão para não perder os dados já cadastrados
 const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: "contas-simples:bancos", aplic: "contas-simples:aplic",
-  pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", cfg: "contas-simples:cfg" };
+  pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", fixas: "contas-simples:fixas", cfg: "contas-simples:cfg" };
 const CATS_PADRAO = ["Moradia", "Energia", "Água", "Internet e telefone", "Cartão de crédito", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Impostos", "Outros"];
 const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", tamanho: 15, linha: 1.45, maiusculas: true };
-const CFG_PADRAO = { alerta: 3, janela: 10, ...VISUAL_PADRAO };
+const CFG_PADRAO = { alerta: 3, janela: 10, notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
+const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
+if (desk) document.documentElement.classList.add("desktop");
 const PLATAFORMAS = ["Shopee", "Mercado Livre", "Natura", "Outra"];
 // Fontes do Google Fonts (pacotes @fontsource-variable, só o conjunto latino), em fonts/<arquivo>.woff2
 const FONTES = { "Manrope": "manrope", "Inter": "inter", "Montserrat": "montserrat", "Raleway": "raleway", "Nunito Sans": "nunito-sans",
@@ -519,6 +542,52 @@ const cards = itens => itens.map(([t, v, det]) => `<div class="card"><small>${t}
 const vazio = (cols, txt) => `<tr><td colspan="${cols}" class="vazio">${txt}</td></tr>`;
 const btn = (acao, id, txt, extra = "") => `<button data-acao="${acao}" data-id="${id}" ${extra}>${txt}</button>`;
 const opcoes = (lista, vazioTxt) => (vazioTxt == null ? "" : `<option value="">${vazioTxt}</option>`) + lista.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join("");
+
+/* ---------- contas fixas ---------- */
+// Data do mês "ym" no dia "dia"; se o mês for mais curto, usa o último dia (dia 31 em fevereiro -> 28/29)
+function diaNoMes(ym, dia) { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(Math.min(dia, new Date(y, m, 0).getDate())).padStart(2, "0")}`; }
+// Cria as contas das fixas ativas até o mês seguinte ao atual. "geradoAte" garante que um mês
+// excluído de propósito não volta a ser criado.
+function gerarFixas(ate = addMeses(hoje().slice(0, 7) + "-01", 1).slice(0, 7)) {
+  let n = 0;
+  db.fixas.filter(f => f.ativo).forEach(f => {
+    while (f.geradoAte < ate) {
+      f.geradoAte = addMeses(f.geradoAte + "-01", 1).slice(0, 7);
+      db.contas.push({ id: uid(), desc: f.desc, valor: f.valor, venc: diaNoMes(f.geradoAte, f.dia), paga: false, catId: f.catId, bancoId: f.bancoId, fixaId: f.id });
+      n++;
+    }
+  });
+  if (n) salvar("contas", "fixas");
+  return n;
+}
+
+/* ---------- backup automático e avisos ---------- */
+async function backupAuto() {
+  if (!desk) return false;
+  try {
+    const r = await desk.salvarBackup(JSON.stringify({ versao: 4, ...db }), db.cfg.pastaBackup);
+    db.cfg.ultimoBackup = { quando: new Date().toISOString(), pasta: r.pasta, arquivo: r.arquivo };
+    salvar("cfg"); renderConfig();
+    return true;
+  } catch (e) { toast("⚠️ O backup automático falhou: " + e.message); return false; }
+}
+const backupVelho = () => !db.cfg.ultimoBackup || Date.now() - new Date(db.cfg.ultimoBackup.quando) > 6 * 3600e3;
+function textoAviso() {
+  const venc = db.contas.filter(c => statusConta(c) === "vencida"), logo = db.contas.filter(c => statusConta(c) === "vence");
+  const atras = db.receb.filter(r => statusReceb(r) === "atrasado"), p = [];
+  if (venc.length) p.push(`${venc.length} conta(s) vencida(s): ${fmt(soma(venc))}`);
+  if (logo.length) p.push(`${logo.length} vence(m) em até ${db.cfg.alerta} dia(s): ${fmt(soma(logo))}`);
+  if (atras.length) p.push(`${atras.length} comissão(ões) atrasada(s): ${fmt(soma(atras))}`);
+  return p.join("\n");
+}
+function avisarVencimentos() {
+  if (!db.cfg.notificar || db.cfg.ultimoAviso === hoje() || !("Notification" in window) || Notification.permission !== "granted") return;
+  const corpo = textoAviso();
+  db.cfg.ultimoAviso = hoje(); salvar("cfg"); // no máximo um aviso por dia, mesmo sem pendências
+  if (!corpo) return;
+  const n = new Notification("Minhas Contas", { body: corpo, icon: "build/icon.png" });
+  n.onclick = () => { window.focus(); irPara("painel"); };
+}
 
 /* ---------- gráficos ---------- */
 const curto = v => Math.abs(v) >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : v.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
@@ -733,12 +802,18 @@ function renderContas(m) {
     ["Vencidas (todos os meses)", db.contas.filter(c => statusConta(c) === "vencida").length]]);
   document.querySelectorAll("[data-modo]").forEach(b => { b.classList.toggle("ativo", b.dataset.modo === modoConta); b.setAttribute("aria-selected", b.dataset.modo === modoConta); });
   $("fConta").hidden = modoConta !== "uma"; $("boxLote").hidden = modoConta !== "lote";
+  $("boxFixa").hidden = editando?.tipo === "conta";
+  $("dicaFixa").hidden = modoConta !== "uma" || !$("fConta").fixa.checked;
+  $("listaFixas").innerHTML = db.fixas.length ? db.fixas.map(f => `<tr><td>🔁 ${esc(f.desc)}</td><td>${f.dia}</td><td>${esc(nomeCat(f.catId))}</td>
+    <td class="num">${fmt(f.valor)}</td><td>${f.ativo ? "Ativa" : "Encerrada"}</td>
+    <td class="acoes">${f.ativo ? btn("encerrarFixa", f.id, "⏹ Encerrar") : btn("reativarFixa", f.id, "▶ Reativar")}${btn("excluirFixa", f.id, "🗑", `aria-label="Excluir conta fixa ${esc(f.desc)}"`)}</td></tr>`).join("")
+    : vazio(6, "Nenhuma conta fixa ainda.");
   const busca = $("fBusca").value.trim().toLowerCase(), fc = $("fCat").value, fs = $("fStatus").value;
   const lista = cm.filter(c => (!busca || c.desc.toLowerCase().includes(busca))
     && (fc === "*" || (c.catId || "-") === fc)
     && (!fs || (fs === "aberta" ? !c.paga && statusConta(c) !== "vencida" : statusConta(c) === fs)));
   $("listaContas").innerHTML = lista.length ? lista.map(c => { const s = statusConta(c); return `<tr>
-    <td>${esc(c.desc)}</td><td><span class="chip">${esc(nomeCat(c.catId))}</span></td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
+    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td><span class="chip">${esc(nomeCat(c.catId))}</span></td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
     <td class="num">${fmt(c.valor)}</td><td>${tag(s)}</td>
     <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`; }).join("")
     : vazio(7, cm.length ? "Nenhuma conta com esses filtros." : "Nenhuma conta neste mês. Cadastre acima ou use ◀ ▶ para ver outros meses.");
@@ -828,6 +903,9 @@ function renderConfig() {
   $("swatches").innerHTML = CORES.map(cor => `<button type="button" data-cor="${cor}" style="background:${cor}" class="${cor === c.destaque ? "ativo" : ""}" aria-label="Cor ${cor}" aria-pressed="${cor === c.destaque}"></button>`).join("")
     + `<input type="color" name="destaque" value="${c.destaque}" aria-label="Outra cor de destaque">`;
   $("fCfg").alerta.value = c.alerta; $("fCfg").janela.value = c.janela;
+  $("chkNotificar").checked = c.notificar;
+  const ub = c.ultimoBackup;
+  $("infoBackup").innerHTML = ub ? `Último: ${new Date(ub.quando).toLocaleString("pt-BR")} · pasta: <code>${esc(ub.pasta)}</code>` : "Nenhum backup automático feito ainda.";
 }
 
 /* ---------- cadastros ---------- */
@@ -861,8 +939,23 @@ function fimEdicao() {
 
 aoEnviar("fConta", d => {
   const dados = { desc: d.desc.trim(), valor: round2(+d.valor), venc: d.venc, catId: d.catId || null, bancoId: d.bancoId || null };
-  if (editando?.tipo === "conta") { Object.assign(db.contas.find(c => c.id === editando.id), dados); toast("✏️ Conta atualizada"); fimEdicao(); }
-  else { db.contas.push({ id: uid(), ...dados, paga: false }); toast("✅ Conta adicionada"); }
+  if (editando?.tipo === "conta") {
+    const c = db.contas.find(c => c.id === editando.id), fx = c.fixaId && db.fixas.find(f => f.id === c.fixaId);
+    Object.assign(c, dados);
+    if (fx && confirm("Esta é uma conta fixa. Aplicar estas mudanças também aos próximos meses?")) {
+      Object.assign(fx, { desc: dados.desc, valor: dados.valor, catId: dados.catId, bancoId: dados.bancoId, dia: +dados.venc.slice(8) });
+      db.contas.filter(x => x.fixaId === fx.id && !x.paga && x.venc > c.venc)
+        .forEach(x => Object.assign(x, { desc: fx.desc, valor: fx.valor, catId: fx.catId, bancoId: fx.bancoId, venc: diaNoMes(x.venc.slice(0, 7), fx.dia) }));
+      salvar("fixas");
+    }
+    toast("✏️ Conta atualizada"); fimEdicao();
+  } else if (d.fixa) {
+    const fx = { id: uid(), desc: dados.desc, valor: dados.valor, dia: +d.venc.slice(8), catId: dados.catId, bancoId: dados.bancoId, geradoAte: d.venc.slice(0, 7), ativo: true };
+    db.fixas.push(fx);
+    db.contas.push({ id: uid(), ...dados, paga: false, fixaId: fx.id });
+    gerarFixas(); salvar("fixas");
+    toast("🔁 Conta fixa criada: ela se repete todo mês");
+  } else { db.contas.push({ id: uid(), ...dados, paga: false }); toast("✅ Conta adicionada"); }
   salvar("contas"); $("mes").value = d.venc.slice(0, 7);
 });
 $("fLote").addEventListener("submit", e => {
@@ -1005,6 +1098,28 @@ const ACOES = {
     if (!confirm("Excluir esta conta bancária?")) return;
     remover("bancos", id); salvar("bancos");
   },
+  encerrarFixa: id => {
+    const f = achar("fixas", id), futuras = db.contas.filter(c => c.fixaId === id && !c.paga && c.venc > hoje());
+    if (!confirm(`Encerrar “${f.desc}”? O app para de criar os próximos meses.`)) return;
+    f.ativo = false;
+    if (futuras.length && confirm(`Excluir também ${futuras.length} conta(s) futura(s) ainda não paga(s) desta conta fixa?`)) {
+      futuras.forEach(c => { remover("contas", c.id); soltarExtrato(c.id); });
+    }
+    salvar("fixas", "contas"); toast("⏹ Conta fixa encerrada");
+  },
+  reativarFixa: id => {
+    const f = achar("fixas", id), anterior = addMeses(hoje().slice(0, 7) + "-01", -1).slice(0, 7);
+    f.ativo = true;
+    // continua do último mês que ainda existe (nunca antes do mês passado): não recria os meses em que ficou encerrada
+    const ultima = db.contas.filter(c => c.fixaId === id).map(c => c.venc.slice(0, 7)).sort().pop() || anterior;
+    f.geradoAte = ultima > anterior ? ultima : anterior;
+    gerarFixas(); salvar("fixas"); toast("▶ Conta fixa reativada");
+  },
+  excluirFixa: id => {
+    if (!confirm("Excluir esta conta fixa? As contas já criadas continuam na lista, só deixam de se repetir.")) return;
+    db.contas.forEach(c => { if (c.fixaId === id) delete c.fixaId; });
+    remover("fixas", id); salvar("fixas", "contas");
+  },
   excluirAplic: id => { if (!confirm("Excluir esta aplicação e todo o seu histórico de movimentos?")) return; remover("aplic", id); salvar("aplic"); },
   excluirPix: id => { if (!confirm("Excluir esta chave PIX?")) return; remover("pix", id); salvar("pix"); },
   excluirLinha: id => { remover("extrato", id); salvar("extrato"); },
@@ -1075,14 +1190,26 @@ $("arqBackup").addEventListener("change", async e => {
   const ok = Object.keys(KEYS).every(n => n === "cfg" ? d[n] == null || typeof d[n] === "object" : d[n] == null || Array.isArray(d[n]));
   if (!ok) { alert("Este arquivo não parece um backup do Minhas Contas."); return; }
   if (!confirm("Restaurar este backup? Os dados atuais serão substituídos.")) { e.target.value = ""; return; }
+  if (desk && !(await backupAuto()) && !confirm("Não consegui guardar uma cópia dos dados atuais antes. Restaurar mesmo assim?")) { e.target.value = ""; return; }
   Object.keys(KEYS).forEach(n => { db[n] = n === "cfg" ? { ...CFG_PADRAO, ...(d.cfg || {}) } : (d[n] || (n === "cats" ? db.cats : [])); });
   salvar(...Object.keys(KEYS)); e.target.value = ""; aplicarVisual(); render(); toast("💾 Backup restaurado");
 });
-$("btApagar").addEventListener("click", () => {
-  if (!confirm("Apagar TODOS os dados deste computador? Isso não pode ser desfeito. Exporte um backup antes.")) return;
+$("btApagar").addEventListener("click", async () => {
+  if (!confirm("Apagar TODOS os dados deste computador?" + (desk ? " Uma cópia será guardada na pasta de backups." : " Isso não pode ser desfeito. Exporte um backup antes."))) return;
+  if (desk && !(await backupAuto()) && !confirm("Não consegui guardar a cópia de segurança. Apagar mesmo assim?")) return;
+  const pasta = db.cfg.pastaBackup; // a pasta escolhida continua valendo
   Object.values(KEYS).forEach(k => localStorage.removeItem(k));
-  carregar(); aplicarVisual(); render();
+  carregar(); db.cfg.pastaBackup = pasta; salvar("cfg"); aplicarVisual(); render();
 });
+$("btBackupAgora").addEventListener("click", async () => { if (await backupAuto()) toast("💾 Backup feito"); });
+$("btPastaBackup").addEventListener("click", async () => {
+  const p = await desk.escolherPasta(); if (!p) return;
+  db.cfg.pastaBackup = p; salvar("cfg");
+  if (await backupAuto()) toast("📁 Pasta escolhida e backup feito");
+});
+$("btAbrirBackups").addEventListener("click", () => desk.abrirPasta(db.cfg.ultimoBackup?.pasta || db.cfg.pastaBackup));
+$("chkNotificar").addEventListener("change", e => { db.cfg.notificar = e.target.checked; salvar("cfg"); });
+$("chkLogin").addEventListener("change", async e => { e.target.checked = await desk.abrirComWindows(e.target.checked); });
 
 /* ---------- início ---------- */
 function padroes() {
@@ -1094,7 +1221,14 @@ $("selFonte").innerHTML = Object.keys(FONTES).map(f => `<option style="font-fami
 fimEdicao();
 $("mes").value = hoje().slice(0, 7);
 padroes();
+gerarFixas();
 irPara("painel");
+$("fConta").fixa.addEventListener("change", render);
+if (desk) desk.abrirComWindows().then(v => $("chkLogin").checked = v);
+// ao abrir e depois de hora em hora: novas contas fixas, aviso do dia e backup a cada 6 h
+function rotina() { if (gerarFixas()) render(); avisarVencimentos(); if (backupVelho()) backupAuto(); }
+setTimeout(rotina, 1500);
+setInterval(rotina, 3600e3);
 
 // auto-checagem das regras com lógica não trivial
 console.assert(addMeses("2026-01-31", 1) === "2026-02-28" && addMeses("2026-11-15", 2) === "2027-01-15", "addMeses");
@@ -1104,6 +1238,7 @@ console.assert(parseData("10/12/2026") === "2026-12-10" && parseData("x") === nu
 console.assert(parseCSV("Data;Descrição;Valor\n10/12/2026;Aluguel;-1.500,00").length === 1, "parseCSV");
 console.assert(parseOFX("<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261210120000[-3:BRT]<TRNAMT>-99.90<FITID>A1<MEMO>Internet</STMTTRN>")[0].valor === -99.9, "parseOFX");
 console.assert(normalizarPix("Telefone", "(11) 98765-4321") === "+5511987654321" && normalizarPix("CPF", "123") === null, "normalizarPix");
+console.assert(diaNoMes("2027-02", 31) === "2027-02-28" && diaNoMes("2026-12", 5) === "2026-12-05", "diaNoMes");
 console.assert(fluxoDiario("1999-02").length === 28 && fluxoDiario("2000-02").length === 29, "fluxoDiario");
 console.assert(tetoBonito(4230) === 6000 && tetoBonito(900) === 1000 && tetoBonito(0) === 100, "tetoBonito");
 console.assert(corTexto("#ffffff") === "#0b0b0b" && corTexto("#0d4159") === "#fff", "corTexto");
