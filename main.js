@@ -8,7 +8,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 500,
     title: 'Minhas Contas',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true }
   });

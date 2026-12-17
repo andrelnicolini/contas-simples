@@ -116,6 +116,18 @@ svg.colunas .grade-l { stroke: var(--grid); }
 .config-grid > div > b { display: block; margin-bottom: 6px; font-size: .9rem; }
 input[type=range] { width: 100%; padding: 0; }
 
+/* tudo em maiúsculas (configurável); chaves PIX e e-mails ficam como digitados */
+:root[data-maiusculas="1"] body, :root[data-maiusculas="1"] :is(button, select, input) { text-transform: uppercase; letter-spacing: .02em; }
+:root[data-maiusculas="1"] :is(code, input[name=chave], .caixa-normal) { text-transform: none; letter-spacing: 0; }
+
+/* dashboard */
+.saudacao { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.saudacao b { font-size: 1.15rem; }
+.alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.alertas li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--bg); }
+.alertas li .acao { margin-left: auto; padding: 4px 10px; }
+svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; }
+
 [hidden] { display: none !important; }
 @media (max-width: 800px) {
   body { grid-template-columns: 1fr; }
@@ -135,7 +147,7 @@ input[type=range] { width: 100%; padding: 0; }
 <nav id="menu" aria-label="Menu principal">
   <div class="marca"><img src="build/icon.png" alt="">Minhas Contas</div>
   <div class="grupo">Visão geral</div>
-  <button data-tela="painel">📊 Painel</button>
+  <button data-tela="painel">📊 Dashboard</button>
   <button data-tela="relatorio">📑 Relatório do mês</button>
   <div class="grupo">Movimento</div>
   <button data-tela="contas">🧾 Contas a pagar</button>
@@ -161,8 +173,17 @@ input[type=range] { width: 100%; padding: 0; }
 
   <!-- ===== Painel ===== -->
   <section data-view="painel">
+    <div class="panel">
+      <div class="saudacao"><div><b id="ola"></b><div class="sub" id="hojeTxt"></div></div>
+        <div class="botoes nao-imprimir"><button class="primary" data-ir="contas">➕ Nova conta</button><button data-ir="receb">💰 Nova comissão</button><button data-ir="relatorio">📑 Relatório</button></div></div>
+      <ul class="alertas" id="alertas"></ul>
+    </div>
     <div class="cards" id="cardsPainel"></div>
     <div class="graficos">
+      <div class="panel largo">
+        <h2>Fluxo do mês — saldo acumulado previsto (entradas − saídas, dia a dia)</h2>
+        <div id="gFluxo"></div>
+      </div>
       <div class="panel largo">
         <h2>Entradas x saídas — últimos 6 meses</h2>
         <div class="legenda"><span><i style="background:var(--s1)"></i>Entradas (comissões)</span><span><i style="background:var(--s2)"></i>Saídas (contas)</span></div>
@@ -170,6 +191,7 @@ input[type=range] { width: 100%; padding: 0; }
       </div>
       <div class="panel"><h2>Saídas do mês por categoria</h2><div id="gCategorias"></div></div>
       <div class="panel"><h2>Comissões do mês por plataforma</h2><div id="gPlataformas"></div></div>
+      <div class="panel"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
       <div class="panel"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
       <div class="panel"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
     </div>
@@ -363,10 +385,11 @@ input[type=range] { width: 100%; padding: 0; }
           <div class="swatches" id="swatches"></div></div>
         <div><b>Tamanho da fonte: <output id="outTam"></output></b><input type="range" name="tamanho" min="12" max="20" step="1" aria-label="Tamanho da fonte"></div>
         <div><b>Espaçamento entre linhas: <output id="outLinha"></output></b><input type="range" name="linha" min="1.1" max="2" step="0.05" aria-label="Espaçamento entre linhas"></div>
+        <div><b>Letras</b><label style="display:flex;align-items:center;gap:8px;color:var(--text);font-size:.95rem"><input type="checkbox" name="maiusculas"> Tudo em MAIÚSCULAS</label></div>
         <div><b>&nbsp;</b><button type="button" id="btPadraoVisual">Restaurar aparência padrão</button></div>
       </form>
       <div class="amostra"><strong>Prévia:</strong> Aluguel de dezembro — R$ 1.500,00, vence em 10/12/2026. <button class="primary" type="button" tabindex="-1">Botão de destaque</button></div>
-      <p class="hint">As fontes usadas são as instaladas no computador (funcionam sem internet). Se uma não existir, o app usa a fonte padrão.</p>
+      <p class="hint">16 fontes sans-serif do Google Fonts, embutidas no app (funcionam sem internet). Chaves PIX ficam sempre como foram digitadas.</p>
     </div>
     <div class="panel">
       <h2>🔔 Preferências</h2>
@@ -420,10 +443,15 @@ function toast(msg) { $("toast").textContent = msg; $("toast").classList.add("on
 const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: "contas-simples:bancos", aplic: "contas-simples:aplic",
   pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", cfg: "contas-simples:cfg" };
 const CATS_PADRAO = ["Moradia", "Energia", "Água", "Internet e telefone", "Cartão de crédito", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Impostos", "Outros"];
-const VISUAL_PADRAO = { tema: "auto", fonte: "Padrão do sistema", destaque: "#16a34a", tamanho: 15, linha: 1.45 };
+const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", tamanho: 15, linha: 1.45, maiusculas: true };
 const CFG_PADRAO = { alerta: 3, janela: 10, ...VISUAL_PADRAO };
 const PLATAFORMAS = ["Shopee", "Mercado Livre", "Natura", "Outra"];
-const FONTES = ["Padrão do sistema", "Segoe UI", "Arial", "Bahnschrift", "Calibri", "Cambria", "Candara", "Consolas", "Constantia", "Corbel", "Georgia", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana"];
+// Fontes do Google Fonts (pacotes @fontsource-variable, só o conjunto latino), em fonts/<arquivo>.woff2
+const FONTES = { "Manrope": "manrope", "Inter": "inter", "Montserrat": "montserrat", "Raleway": "raleway", "Nunito Sans": "nunito-sans",
+  "Plus Jakarta Sans": "plus-jakarta-sans", "DM Sans": "dm-sans", "Outfit": "outfit", "Urbanist": "urbanist", "Sora": "sora",
+  "Lexend": "lexend", "Figtree": "figtree", "Work Sans": "work-sans", "Rubik": "rubik", "Jost": "jost", "Quicksand": "quicksand" };
+document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(FONTES).map(([n, f]) =>
+  `@font-face{font-family:"${n}";src:url("fonts/${f}.woff2") format("woff2");font-weight:100 900;font-display:swap}`).join("")}</style>`);
 const CORES = ["#16a34a", "#0d9488", "#0284c7", "#4f46e5", "#9333ea", "#db2777", "#dc2626", "#ea580c", "#ca8a04", "#0d4159"];
 const db = {};
 function carregar() {
@@ -449,8 +477,10 @@ function corTexto(hex) { // preto ou branco, o que tiver mais contraste sobre a 
 }
 function aplicarVisual() {
   const c = db.cfg, s = document.documentElement.style;
+  if (!FONTES[c.fonte]) c.fonte = VISUAL_PADRAO.fonte; // fonte de versão anterior que saiu da lista
   document.documentElement.dataset.tema = c.tema;
-  s.setProperty("--fonte", c.fonte === "Padrão do sistema" ? 'system-ui, "Segoe UI", sans-serif' : `"${c.fonte}", system-ui, sans-serif`);
+  document.documentElement.dataset.maiusculas = c.maiusculas ? "1" : "0";
+  s.setProperty("--fonte", `"${c.fonte}", system-ui, sans-serif`);
   s.setProperty("--accent", c.destaque);
   s.setProperty("--on-accent", corTexto(c.destaque));
   s.setProperty("--tam", c.tamanho + "px");
@@ -518,6 +548,45 @@ function graficoMeses() {
   const resumo = dados.map(d => `${d.m}: entradas ${fmt(d.e)}, saídas ${fmt(d.s)}`).join("; ");
   return `<svg class="colunas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas por mês. ${esc(resumo)}">${svg}<line x1="${esq}" x2="${W}" y1="${base}" y2="${base}" stroke="var(--muted)"/></svg>`;
 }
+// Linha do saldo acumulado previsto no mês: soma, dia a dia, comissões (+) e contas (−) com data naquele dia
+function fluxoDiario(m) {
+  const [y, mo] = m.split("-").map(Number), n = new Date(y, mo, 0).getDate(), dia = Array(n).fill(0);
+  recebDoMes(m).forEach(r => dia[+r.data.slice(8) - 1] += r.valor);
+  contasDoMes(m).forEach(c => dia[+c.venc.slice(8) - 1] -= c.valor);
+  let acc = 0;
+  return dia.map(v => ({ v: round2(v), acc: acc = round2(acc + v) }));
+}
+function graficoFluxo(m) {
+  const d = fluxoDiario(m);
+  if (d.every(x => !x.v)) return `<div class="vazio">Sem contas nem comissões neste mês.</div>`;
+  const W = 640, H = 200, esq = 56, topo = 12, base = H - 24;
+  const alto = tetoBonito(Math.max(0, ...d.map(x => x.acc))), baixo = Math.min(0, ...d.map(x => x.acc)) < 0 ? -tetoBonito(-Math.min(...d.map(x => x.acc))) : 0;
+  const y = v => topo + (alto - v) / (alto - baixo) * (base - topo), passo = (W - esq) / d.length, x = i => esq + passo * i + passo / 2;
+  let svg = "";
+  [alto, 0, baixo].filter((v, i, a) => a.indexOf(v) === i).forEach(v => svg += `<line class="grade-l" x1="${esq}" x2="${W}" y1="${y(v)}" y2="${y(v)}"${v === 0 ? ' style="stroke:var(--muted)"' : ""}/><text x="${esq - 6}" y="${y(v) + 4}" text-anchor="end">${curto(v)}</text>`);
+  if (m === hoje().slice(0, 7)) { const xi = x(+hoje().slice(8) - 1); svg += `<line x1="${xi}" x2="${xi}" y1="${topo}" y2="${base}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${xi}" y="${topo + 2}" text-anchor="middle">hoje</text>`; }
+  svg += `<path class="linha-dado" d="${d.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.acc)}`).join("")}"/>`;
+  d.forEach((p, i) => {
+    if (p.v) svg += `<circle cx="${x(i)}" cy="${y(p.acc)}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>`;
+    svg += `<rect x="${x(i) - passo / 2}" y="${topo}" width="${passo}" height="${base - topo}" fill="transparent" data-tip="${esc(`Dia ${i + 1}\nNo dia: ${fmt(p.v)}\nAcumulado: ${fmt(p.acc)}`)}"/>`;
+    if (i === 0 || (i + 1) % 5 === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`;
+  });
+  const fim = d[d.length - 1].acc;
+  return `<svg class="colunas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo acumulado previsto do mês termina em ${fmt(fim)}">${svg}</svg>
+    <p class="hint">Fecha o mês em <b class="${fim < 0 ? "neg" : "pos"}">${fmt(fim)}</b>${Math.min(...d.map(p => p.acc)) < 0 ? " · ⚠️ fica negativo em algum momento: veja os dias abaixo da linha zero" : ""}.</p>`;
+}
+function alertas() {
+  const venc = db.contas.filter(c => statusConta(c) === "vencida"), logo = db.contas.filter(c => statusConta(c) === "vence");
+  const atras = db.receb.filter(r => statusReceb(r) === "atrasado"), pend = db.extrato.filter(l => !l.conc).length;
+  const metas = db.aplic.filter(a => a.meta && saldoAplic(a) >= a.meta);
+  const it = [];
+  if (venc.length) it.push(`🔴 <span><b>${venc.length} conta(s) vencida(s)</b> — ${fmt(soma(venc))}</span><button class="acao" data-ir="contas">Ver</button>`);
+  if (logo.length) it.push(`🟠 <span><b>${logo.length} conta(s) vencem em até ${db.cfg.alerta} dia(s)</b> — ${fmt(soma(logo))}</span><button class="acao" data-ir="contas">Ver</button>`);
+  if (atras.length) it.push(`🟡 <span><b>${atras.length} comissão(ões) atrasada(s)</b> — ${fmt(soma(atras))}</span><button class="acao" data-ir="receb">Ver</button>`);
+  if (pend) it.push(`🔗 <span><b>${pend} lançamento(s) do extrato</b> esperando conciliação</span><button class="acao" data-ir="extrato">Conciliar</button>`);
+  metas.forEach(a => it.push(`🎯 <span>Meta da <b>${esc(a.nome)}</b> alcançada: ${fmt(saldoAplic(a))}</span>`));
+  return it.length ? it.map(x => `<li>${x}</li>`).join("") : `<li>✅ <span>Tudo em dia! Nenhuma pendência agora.</span></li>`;
+}
 function barrasH(itens, vazioTxt) {
   if (!itens.length) return `<div class="vazio">${vazioTxt}</div>`;
   const max = Math.max(...itens.map(i => i[1]));
@@ -567,7 +636,7 @@ const alvo = conc => (conc.tipo === "conta" ? db.contas : db.receb).find(i => i.
 const campoOk = conc => conc.tipo === "conta" ? "paga" : "recebido";
 
 /* ---------- navegação ---------- */
-const TITULOS = { painel: "Painel", relatorio: "Relatório de entradas e saídas", contas: "Contas a pagar", receb: "Comissões a receber",
+const TITULOS = { painel: "Dashboard", relatorio: "Relatório de entradas e saídas", contas: "Contas a pagar", receb: "Comissões a receber",
   bancos: "Contas bancárias", aplic: "Aplicações e caixinhas", pix: "Chaves PIX", extrato: "Conciliação bancária", config: "Configurações" };
 const COM_MES = ["painel", "relatorio", "contas", "receb"];
 let tela = "painel", modoConta = "uma", editando = null, previa = [];
@@ -607,6 +676,13 @@ function renderPainel(m) {
     ["📈 Aplicações e caixinhas", fmt(soma(db.aplic, saldoAplic)), `${db.aplic.length} cadastrada(s)`],
     ["⚠️ Pendências", `${db.contas.filter(c => statusConta(c) === "vencida").length} vencida(s)`, `${db.extrato.filter(l => !l.conc).length} item(ns) do extrato a conciliar`]
   ]);
+  const h = new Date().getHours();
+  $("ola").textContent = h < 12 ? "Bom dia! ☀️" : h < 18 ? "Boa tarde! 🌤️" : "Boa noite! 🌙";
+  $("hojeTxt").textContent = "Hoje é " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("alertas").innerHTML = alertas();
+  $("gFluxo").innerHTML = graficoFluxo(m);
+  $("gMaiores").innerHTML = barrasH(cm.slice().sort((a, b) => b.valor - a.valor).slice(0, 5)
+    .map(c => [c.desc, c.valor, `${nomeCat(c.catId)} · vence ${dataBR(c.venc)}`]), "Nenhuma conta neste mês.");
   $("gMeses").innerHTML = graficoMeses();
   $("gCategorias").innerHTML = barrasH(agrupar(cm, c => nomeCat(c.catId), c => c.paga).map(([k, p, r]) => [k, p, `Pago: ${fmt(r)}`]), "Nenhuma conta neste mês.");
   $("gPlataformas").innerHTML = barrasH(agrupar(rm, r => r.origem, r => r.recebido).map(([k, p, r]) => [k, p, `Recebido: ${fmt(r)}`]), "Nenhuma comissão neste mês.");
@@ -746,7 +822,7 @@ function renderExtrato() {
 function renderConfig() {
   const f = $("fAparencia"), c = db.cfg;
   f.querySelectorAll("[name=tema]").forEach(r => r.checked = r.value === c.tema);
-  f.fonte.value = c.fonte; f.tamanho.value = c.tamanho; f.linha.value = c.linha;
+  f.fonte.value = c.fonte; f.tamanho.value = c.tamanho; f.linha.value = c.linha; f.maiusculas.checked = c.maiusculas;
   $("outTam").textContent = c.tamanho + " px";
   $("outLinha").textContent = (+c.linha).toFixed(2).replace(".", ",");
   $("swatches").innerHTML = CORES.map(cor => `<button type="button" data-cor="${cor}" style="background:${cor}" class="${cor === c.destaque ? "ativo" : ""}" aria-label="Cor ${cor}" aria-pressed="${cor === c.destaque}"></button>`).join("")
@@ -862,7 +938,7 @@ aoEnviar("fCfg", d => { db.cfg.alerta = +d.alerta; db.cfg.janela = +d.janela; sa
 $("fAparencia").addEventListener("input", e => {
   const f = $("fAparencia"), c = db.cfg;
   c.tema = f.querySelector("[name=tema]:checked")?.value || c.tema;
-  c.fonte = f.fonte.value; c.tamanho = +f.tamanho.value; c.linha = +f.linha.value;
+  c.fonte = f.fonte.value; c.tamanho = +f.tamanho.value; c.linha = +f.linha.value; c.maiusculas = f.maiusculas.checked;
   if (e.target.name === "destaque") c.destaque = e.target.value;
   aplicarVisual(); salvar("cfg");
   $("outTam").textContent = c.tamanho + " px"; $("outLinha").textContent = c.linha.toFixed(2).replace(".", ",");
@@ -963,6 +1039,8 @@ document.addEventListener("click", e => {
   if (b) { const a = b.dataset.acao; ACOES[a](b.dataset.id); if (!a.startsWith("editar")) render(); }
   const t = e.target.closest("#menu button");
   if (t) irPara(t.dataset.tela);
+  const atalho = e.target.closest("[data-ir]");
+  if (atalho) irPara(atalho.dataset.ir);
   const md = e.target.closest("[data-modo]");
   if (md) { modoConta = md.dataset.modo; render(); }
 });
@@ -1012,7 +1090,7 @@ function padroes() {
   if (!$("fReceb").data.value) $("fReceb").data.value = hoje();
   if (!$("fLote").venc.value) $("fLote").venc.value = hoje();
 }
-$("selFonte").innerHTML = FONTES.map(f => `<option style="font-family:'${f}'">${f}</option>`).join("");
+$("selFonte").innerHTML = Object.keys(FONTES).map(f => `<option style="font-family:'${f}'">${f}</option>`).join("");
 fimEdicao();
 $("mes").value = hoje().slice(0, 7);
 padroes();
@@ -1026,6 +1104,7 @@ console.assert(parseData("10/12/2026") === "2026-12-10" && parseData("x") === nu
 console.assert(parseCSV("Data;Descrição;Valor\n10/12/2026;Aluguel;-1.500,00").length === 1, "parseCSV");
 console.assert(parseOFX("<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261210120000[-3:BRT]<TRNAMT>-99.90<FITID>A1<MEMO>Internet</STMTTRN>")[0].valor === -99.9, "parseOFX");
 console.assert(normalizarPix("Telefone", "(11) 98765-4321") === "+5511987654321" && normalizarPix("CPF", "123") === null, "normalizarPix");
+console.assert(fluxoDiario("1999-02").length === 28 && fluxoDiario("2000-02").length === 29, "fluxoDiario");
 console.assert(tetoBonito(4230) === 6000 && tetoBonito(900) === 1000 && tetoBonito(0) === 100, "tetoBonito");
 console.assert(corTexto("#ffffff") === "#0b0b0b" && corTexto("#0d4159") === "#fff", "corTexto");
 console.assert(JSON.stringify(agrupar([{ valor: 10, g: "a", ok: 1 }, { valor: 5, g: "b", ok: 0 }, { valor: 2, g: "a", ok: 0 }], x => x.g, x => x.ok)) === '[["a",12,10],["b",5,0]]', "agrupar");
