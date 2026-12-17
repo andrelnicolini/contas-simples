@@ -32,6 +32,15 @@ nav .marca img { width: 36px; height: 36px; }
 nav .grupo { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: #8fb3c6; margin: 14px 12px 4px; }
 nav button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; color: #d5e6ef; padding: 9px 12px; border-radius: 9px; margin-bottom: 2px; border: 0; border-left: 3px solid transparent; }
 nav button:hover { background: rgba(255,255,255,.08); }
+nav .gm { display: flex; flex-direction: column; }
+nav .gm .grupo { order: -1; }
+nav button.recolher { margin-top: 14px; justify-content: center; color: #8fb3c6; }
+/* menu recolhido: só os ícones */
+:root[data-menu-curto="1"] body { grid-template-columns: 64px 1fr; }
+:root[data-menu-curto="1"] nav { padding: 16px 6px; }
+:root[data-menu-curto="1"] nav :is(.marca span, button span, .grupo) { display: none; }
+:root[data-menu-curto="1"] nav .marca { justify-content: center; padding: 0 0 16px; }
+:root[data-menu-curto="1"] nav button { justify-content: center; padding: 9px 0; font-size: 1.15rem; }
 nav button.ativo { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; border-left-color: var(--accent); }
 
 /* estrutura */
@@ -135,6 +144,7 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
 .cat-ed input[type=color] { width: 34px; height: 30px; padding: 2px; flex: none; }
 .cat-ed input[data-icone] { width: 3.2em; text-align: center; flex: none; }
 .blocos li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.blocos li.grupo-cfg { border: 0; padding-top: 12px; color: var(--muted); font-size: .8rem; }
 .blocos li label { flex: 1; display: flex; gap: 8px; align-items: center; color: var(--text); }
 .blocos li button { padding: 2px 10px; }
 /* modo discreto: borra valores em reais; passar o mouse por cima mostra */
@@ -148,7 +158,8 @@ html:not(.desktop) .so-desktop { display: none !important; }
 @media (max-width: 800px) {
   body { grid-template-columns: 1fr; }
   nav { height: auto; position: static; display: flex; overflow-x: auto; gap: 4px; }
-  nav .marca, nav .grupo { display: none; }
+  nav .marca, nav .grupo, nav .recolher { display: none; }
+  nav .gm { display: contents; }
   nav button { width: auto; white-space: nowrap; }
 }
 @media print {
@@ -161,20 +172,29 @@ html:not(.desktop) .so-desktop { display: none !important; }
 </head>
 <body>
 <nav id="menu" aria-label="Menu principal">
-  <div class="marca"><img src="build/icon.png" alt="">Minhas Contas</div>
+  <div class="marca"><img src="build/icon.png" alt=""><span>Minhas Contas</span></div>
+  <div class="gm">
   <div class="grupo">Visão geral</div>
-  <button data-tela="painel">📊 Dashboard</button>
-  <button data-tela="relatorio">📑 Relatório do mês</button>
+    <button data-tela="painel" title="Dashboard" aria-label="Dashboard">📊 <span>Dashboard</span></button>
+    <button data-tela="relatorio" title="Relatório do mês" aria-label="Relatório do mês">📑 <span>Relatório do mês</span></button>
+  </div>
+  <div class="gm">
   <div class="grupo">Movimento</div>
-  <button data-tela="contas">🧾 Contas a pagar</button>
-  <button data-tela="receb">💰 Comissões</button>
-  <button data-tela="extrato">🔗 Conciliação bancária</button>
+    <button data-tela="contas" title="Contas a pagar" aria-label="Contas a pagar">🧾 <span>Contas a pagar</span></button>
+    <button data-tela="receb" title="Comissões" aria-label="Comissões">💰 <span>Comissões</span></button>
+    <button data-tela="extrato" title="Conciliação bancária" aria-label="Conciliação bancária">🔗 <span>Conciliação bancária</span></button>
+  </div>
+  <div class="gm">
   <div class="grupo">Cadastros</div>
-  <button data-tela="bancos">🏦 Contas bancárias</button>
-  <button data-tela="aplic">📈 Aplicações e caixinhas</button>
-  <button data-tela="pix">⚡ Chaves PIX</button>
+    <button data-tela="bancos" title="Contas bancárias" aria-label="Contas bancárias">🏦 <span>Contas bancárias</span></button>
+    <button data-tela="aplic" title="Aplicações e caixinhas" aria-label="Aplicações e caixinhas">📈 <span>Aplicações e caixinhas</span></button>
+    <button data-tela="pix" title="Chaves PIX" aria-label="Chaves PIX">⚡ <span>Chaves PIX</span></button>
+  </div>
+  <div class="gm">
   <div class="grupo">Sistema</div>
-  <button data-tela="config">⚙️ Configurações</button>
+    <button data-tela="config" title="Configurações" aria-label="Configurações">⚙️ <span>Configurações</span></button>
+  </div>
+  <button type="button" id="btRecolher" class="recolher" aria-pressed="false">«</button>
 </nav>
 <main>
   <div class="topo">
@@ -417,6 +437,12 @@ html:not(.desktop) .so-desktop { display: none !important; }
       <p class="hint">16 fontes sans-serif do Google Fonts, embutidas no app (funcionam sem internet). Chaves PIX ficam sempre como foram digitadas.</p>
     </div>
     <div class="panel">
+      <h2>🧭 Menu lateral</h2>
+      <p class="hint" style="margin-top:0">Marque o que aparece no menu e use ▲ ▼ para mudar a ordem dentro de cada grupo. O botão “« Recolher menu”, no pé do menu, deixa só os ícones.</p>
+      <ul class="blocos" id="listaMenu" style="list-style:none;padding:0;margin:0"></ul>
+      <div class="botoes" style="margin-top:10px"><button type="button" id="btPadraoMenu">Restaurar menu padrão</button></div>
+    </div>
+    <div class="panel">
       <h2>🧩 Dashboard</h2>
       <p class="hint" style="margin-top:0">Marque o que aparece no dashboard e use ▲ ▼ para mudar a ordem.</p>
       <ul class="blocos" id="listaBlocos" style="list-style:none;padding:0;margin:0"></ul>
@@ -425,6 +451,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
     <div class="panel">
       <h2>🔔 Preferências</h2>
       <form class="grade" id="fCfg">
+        <label>Seu nome (aparece na saudação) <input name="nome" maxlength="30" placeholder="Ex.: Maria"></label>
         <label>Avisar “vence logo” com quantos dias <input name="alerta" type="number" min="0" max="60" required></label>
         <label>Janela da conciliação (dias de diferença) <input name="janela" type="number" min="0" max="90" required></label>
         <button class="primary">Salvar</button>
@@ -491,7 +518,7 @@ const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Int
   "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
 const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em números", fluxo: "📉 Fluxo do mês", meses: "📊 Entradas x saídas (6 meses)",
   categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Comissões por plataforma", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias" };
-const CFG_PADRAO = { alerta: 3, janela: 10, discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
+const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
 const PLATAFORMAS = ["Shopee", "Mercado Livre", "Natura", "Outra"];
@@ -516,6 +543,7 @@ function carregar() {
     salvar("cats");
   }
   // blocos novos de versões futuras entram no fim da ordem salva
+  db.cfg.menuOrdem = [...db.cfg.menuOrdem.filter(k => CFG_PADRAO.menuOrdem.includes(k)), ...CFG_PADRAO.menuOrdem.filter(k => !db.cfg.menuOrdem.includes(k))];
   db.cfg.painelOrdem = [...db.cfg.painelOrdem.filter(k => BLOCOS[k]), ...Object.keys(BLOCOS).filter(k => !db.cfg.painelOrdem.includes(k))];
 }
 function salvar(...nomes) {
@@ -541,6 +569,11 @@ function aplicarVisual() {
   s.setProperty("--tam", c.tamanho + "px");
   s.setProperty("--linha", c.linha);
   document.documentElement.dataset.discreto = c.discreto ? "1" : "0";
+  document.documentElement.dataset.menuCurto = c.menuCurto ? "1" : "0";
+  const br = document.getElementById("btRecolher");
+  br.textContent = c.menuCurto ? "»" : "« Recolher menu"; br.setAttribute("aria-pressed", c.menuCurto); br.title = c.menuCurto ? "Expandir menu" : "Mostrar só os ícones";
+  document.querySelectorAll("#menu [data-tela]").forEach(b => { b.hidden = c.menuOcultos.includes(b.dataset.tela); b.style.order = c.menuOrdem.indexOf(b.dataset.tela); });
+  document.querySelectorAll("#menu .gm").forEach(g => g.hidden = ![...g.querySelectorAll("[data-tela]")].some(b => !b.hidden));
   const bd = document.getElementById("btDiscreto");
   bd.textContent = c.discreto ? "🙈 Mostrar valores" : "👁️ Ocultar valores"; bd.setAttribute("aria-pressed", c.discreto);
 }
@@ -786,7 +819,8 @@ function renderPainel(m) {
     ["⚠️ Pendências", `${db.contas.filter(c => statusConta(c) === "vencida").length} vencida(s)`, `${db.extrato.filter(l => !l.conc).length} item(ns) do extrato a conciliar`]
   ]);
   const h = new Date().getHours();
-  $("ola").textContent = h < 12 ? "Bom dia! ☀️" : h < 18 ? "Boa tarde! 🌤️" : "Boa noite! 🌙";
+  const nome = db.cfg.nome ? ", " + db.cfg.nome : "";
+  $("ola").textContent = h < 12 ? `Bom dia${nome}! ☀️` : h < 18 ? `Boa tarde${nome}! 🌤️` : `Boa noite${nome}! 🌙`;
   $("hojeTxt").textContent = "Hoje é " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("alertas").innerHTML = alertas();
   $("gFluxo").innerHTML = graficoFluxo(m);
@@ -944,8 +978,16 @@ function renderConfig() {
   $("outLinha").textContent = (+c.linha).toFixed(2).replace(".", ",");
   $("swatches").innerHTML = CORES.map(cor => `<button type="button" data-cor="${cor}" style="background:${cor}" class="${cor === c.destaque ? "ativo" : ""}" aria-label="Cor ${cor}" aria-pressed="${cor === c.destaque}"></button>`).join("")
     + `<input type="color" name="destaque" value="${c.destaque}" aria-label="Outra cor de destaque">`;
-  $("fCfg").alerta.value = c.alerta; $("fCfg").janela.value = c.janela;
+  $("fCfg").nome.value = c.nome; $("fCfg").alerta.value = c.alerta; $("fCfg").janela.value = c.janela;
   $("chkNotificar").checked = c.notificar;
+  $("listaMenu").innerHTML = [...document.querySelectorAll("#menu .gm")].map(g => {
+    const itens = [...g.querySelectorAll("[data-tela]")].map(b => b.dataset.tela).sort((a, b) => c.menuOrdem.indexOf(a) - c.menuOrdem.indexOf(b));
+    return `<li class="grupo-cfg"><b>${esc(g.querySelector(".grupo").textContent)}</b></li>` + itens.map((k, i) => {
+      const rot = esc(document.querySelector(`#menu [data-tela="${k}"]`).textContent.trim());
+      return `<li><label><input type="checkbox" data-menu-ver="${k}" ${c.menuOcultos.includes(k) ? "" : "checked"} ${k === "config" ? 'disabled title="Configurações fica sempre visível"' : ""}> ${rot}</label>
+      <button type="button" data-tela-mover="${k}" data-mover="-1" ${i ? "" : "disabled"} aria-label="Subir ${rot}">▲</button><button type="button" data-tela-mover="${k}" data-mover="1" ${i < itens.length - 1 ? "" : "disabled"} aria-label="Descer ${rot}">▼</button></li>`;
+    }).join("");
+  }).join("");
   $("listaBlocos").innerHTML = c.painelOrdem.map((k, i, o) => `<li><label><input type="checkbox" data-ver="${k}" ${c.painelOcultos.includes(k) ? "" : "checked"}> ${BLOCOS[k]}</label>
     <button type="button" data-bloco="${k}" data-mover="-1" ${i ? "" : "disabled"} aria-label="Subir ${BLOCOS[k]}">▲</button><button type="button" data-bloco="${k}" data-mover="1" ${i < o.length - 1 ? "" : "disabled"} aria-label="Descer ${BLOCOS[k]}">▼</button></li>`).join("");
   const ub = c.ultimoBackup;
@@ -1072,7 +1114,7 @@ aoEnviar("fPix", d => {
   db.pix.push({ id: uid(), nome: d.nome.trim(), tipo: d.tipo, chave, banco: d.banco.trim(), dono: d.dono });
   salvar("pix"); toast("⚡ Chave PIX adicionada");
 });
-aoEnviar("fCfg", d => { db.cfg.alerta = +d.alerta; db.cfg.janela = +d.janela; salvar("cfg"); toast("💾 Preferências salvas"); });
+aoEnviar("fCfg", d => { db.cfg.nome = d.nome.trim(); db.cfg.alerta = +d.alerta; db.cfg.janela = +d.janela; salvar("cfg"); toast("💾 Preferências salvas"); });
 
 // Aparência: aplica e salva na hora
 $("fAparencia").addEventListener("input", e => {
@@ -1102,6 +1144,22 @@ $("listaBlocos").addEventListener("change", e => {
   db.cfg.painelOcultos = e.target.checked ? db.cfg.painelOcultos.filter(x => x !== k) : [...db.cfg.painelOcultos, k];
   salvar("cfg"); render();
 });
+$("btRecolher").addEventListener("click", () => { db.cfg.menuCurto = !db.cfg.menuCurto; salvar("cfg"); aplicarVisual(); });
+$("listaMenu").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tela-mover]"); if (!b) return;
+  const k = b.dataset.telaMover, grupo = [...document.querySelector(`#menu [data-tela="${k}"]`).closest(".gm").querySelectorAll("[data-tela]")].map(x => x.dataset.tela);
+  const o = [...db.cfg.menuOrdem], doGrupo = o.filter(x => grupo.includes(x)), i = doGrupo.indexOf(k), j = i + +b.dataset.mover;
+  if (j < 0 || j >= doGrupo.length) return;
+  const a = o.indexOf(k), z = o.indexOf(doGrupo[j]); [o[a], o[z]] = [o[z], o[a]]; // troca com o vizinho do mesmo grupo
+  db.cfg.menuOrdem = o; salvar("cfg"); aplicarVisual(); renderConfig();
+  $("listaMenu").querySelector(`[data-tela-mover="${k}"][data-mover="${b.dataset.mover}"]`)?.focus();
+});
+$("listaMenu").addEventListener("change", e => {
+  const k = e.target.dataset.menuVer; if (!k) return;
+  db.cfg.menuOcultos = e.target.checked ? db.cfg.menuOcultos.filter(x => x !== k) : [...db.cfg.menuOcultos, k];
+  salvar("cfg"); aplicarVisual();
+});
+$("btPadraoMenu").addEventListener("click", () => { Object.assign(db.cfg, { menuOrdem: CFG_PADRAO.menuOrdem, menuOcultos: [], menuCurto: false }); salvar("cfg"); aplicarVisual(); renderConfig(); toast("🧭 Menu padrão restaurado"); });
 $("btPadraoPainel").addEventListener("click", () => { db.cfg.painelOrdem = Object.keys(BLOCOS); db.cfg.painelOcultos = []; salvar("cfg"); render(); toast("🧩 Dashboard padrão restaurado"); });
 $("btPadraoVisual").addEventListener("click", () => { Object.assign(db.cfg, VISUAL_PADRAO); aplicarVisual(); salvar("cfg"); renderConfig(); toast("🎨 Aparência padrão restaurada"); });
 
@@ -1214,7 +1272,7 @@ const ACOES = {
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-acao]");
   if (b) { const a = b.dataset.acao; ACOES[a](b.dataset.id); if (!a.startsWith("editar")) render(); }
-  const t = e.target.closest("#menu button");
+  const t = e.target.closest("#menu [data-tela]");
   if (t) irPara(t.dataset.tela);
   const atalho = e.target.closest("[data-ir]");
   if (atalho) irPara(atalho.dataset.ir);
