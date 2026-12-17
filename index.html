@@ -26,22 +26,22 @@ button, input, select { font: inherit; color: inherit; line-height: 1.2; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* menu */
-nav { background: #0d4159; color: #fff; padding: 16px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+nav { background: var(--menu-bg); color: var(--menu-fg); padding: 16px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 nav .marca { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; font-weight: 700; font-size: 1.1rem; }
 nav .marca img { width: 36px; height: 36px; }
-nav .grupo { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: #8fb3c6; margin: 14px 12px 4px; }
-nav button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; color: #d5e6ef; padding: 9px 12px; border-radius: 9px; margin-bottom: 2px; border: 0; border-left: 3px solid transparent; }
-nav button:hover { background: rgba(255,255,255,.08); }
+nav .grupo { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: color-mix(in srgb, var(--menu-fg) 62%, transparent); margin: 14px 12px 4px; }
+nav button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; color: color-mix(in srgb, var(--menu-fg) 85%, transparent); padding: 9px 12px; border-radius: 9px; margin-bottom: 2px; border: 0; border-left: 3px solid transparent; }
+nav button:hover { background: color-mix(in srgb, var(--menu-fg) 8%, transparent); }
 nav .gm { display: flex; flex-direction: column; }
 nav .gm .grupo { order: -1; }
-nav button.recolher { margin-top: 14px; justify-content: center; color: #8fb3c6; }
+nav button.recolher { margin-top: 14px; justify-content: center; color: color-mix(in srgb, var(--menu-fg) 62%, transparent); }
 /* menu recolhido: só os ícones */
 :root[data-menu-curto="1"] body { grid-template-columns: 64px 1fr; }
 :root[data-menu-curto="1"] nav { padding: 16px 6px; }
 :root[data-menu-curto="1"] nav :is(.marca span, button span, .grupo) { display: none; }
 :root[data-menu-curto="1"] nav .marca { justify-content: center; padding: 0 0 16px; }
 :root[data-menu-curto="1"] nav button { justify-content: center; padding: 9px 0; font-size: 1.15rem; }
-nav button.ativo { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; border-left-color: var(--accent); }
+nav button.ativo { background: color-mix(in srgb, var(--menu-fg) 16%, transparent); color: var(--menu-fg); font-weight: 600; border-left-color: var(--accent); }
 
 /* estrutura */
 main { padding: 22px 22px 60px; min-width: 0; max-width: 1180px; }
@@ -428,6 +428,8 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <div><b>Fonte</b><select name="fonte" id="selFonte" aria-label="Fonte" style="width:100%"></select></div>
         <div><b>Cor de destaque</b>
           <div class="swatches" id="swatches"></div></div>
+        <div><b>Cor do menu lateral</b>
+          <div class="swatches" id="swatchesMenu"></div></div>
         <div><b>Tamanho da fonte: <output id="outTam"></output></b><input type="range" name="tamanho" min="12" max="20" step="1" aria-label="Tamanho da fonte"></div>
         <div><b>Espaçamento entre linhas: <output id="outLinha"></output></b><input type="range" name="linha" min="1.1" max="2" step="0.05" aria-label="Espaçamento entre linhas"></div>
         <div><b>Letras</b><label style="display:flex;align-items:center;gap:8px;color:var(--text);font-size:.95rem"><input type="checkbox" name="maiusculas"> Tudo em MAIÚSCULAS</label></div>
@@ -512,7 +514,7 @@ function toast(msg) { $("toast").textContent = msg; $("toast").classList.add("on
 const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: "contas-simples:bancos", aplic: "contas-simples:aplic",
   pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", fixas: "contas-simples:fixas", cfg: "contas-simples:cfg" };
 const CATS_PADRAO = ["Moradia", "Energia", "Água", "Internet e telefone", "Cartão de crédito", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Impostos", "Outros"];
-const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", tamanho: 15, linha: 1.45, maiusculas: true };
+const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", corMenu: "#0d4159", tamanho: 15, linha: 1.45, maiusculas: true };
 const CORES_CAT = ["#2563eb", "#f97316", "#0891b2", "#7c3aed", "#dc2626", "#16a34a", "#ca8a04", "#db2777", "#4f46e5", "#0d9488", "#9333ea", "#64748b"];
 const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Internet e telefone": "📶", "Cartão de crédito": "💳", "Alimentação": "🍽️",
   "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
@@ -528,6 +530,7 @@ const FONTES = { "Manrope": "manrope", "Inter": "inter", "Montserrat": "montserr
   "Lexend": "lexend", "Figtree": "figtree", "Work Sans": "work-sans", "Rubik": "rubik", "Jost": "jost", "Quicksand": "quicksand" };
 document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(FONTES).map(([n, f]) =>
   `@font-face{font-family:"${n}";src:url("fonts/${f}.woff2") format("woff2");font-weight:100 900;font-display:swap}`).join("")}</style>`);
+const CORES_MENU = ["#0d4159", "#111827", "#1e293b", "#14532d", "#134e4a", "#312e81", "#4c1d95", "#831843", "#7f1d1d", "#f8fafc", "#e2e8f0", "#fef3c7"];
 const CORES = ["#16a34a", "#0d9488", "#0284c7", "#4f46e5", "#9333ea", "#db2777", "#dc2626", "#ea580c", "#ca8a04", "#0d4159"];
 const db = {};
 function carregar() {
@@ -566,6 +569,8 @@ function aplicarVisual() {
   s.setProperty("--fonte", `"${c.fonte}", system-ui, sans-serif`);
   s.setProperty("--accent", c.destaque);
   s.setProperty("--on-accent", corTexto(c.destaque));
+  s.setProperty("--menu-bg", c.corMenu);
+  s.setProperty("--menu-fg", corTexto(c.corMenu));
   s.setProperty("--tam", c.tamanho + "px");
   s.setProperty("--linha", c.linha);
   document.documentElement.dataset.discreto = c.discreto ? "1" : "0";
@@ -976,8 +981,10 @@ function renderConfig() {
   f.fonte.value = c.fonte; f.tamanho.value = c.tamanho; f.linha.value = c.linha; f.maiusculas.checked = c.maiusculas;
   $("outTam").textContent = c.tamanho + " px";
   $("outLinha").textContent = (+c.linha).toFixed(2).replace(".", ",");
-  $("swatches").innerHTML = CORES.map(cor => `<button type="button" data-cor="${cor}" style="background:${cor}" class="${cor === c.destaque ? "ativo" : ""}" aria-label="Cor ${cor}" aria-pressed="${cor === c.destaque}"></button>`).join("")
-    + `<input type="color" name="destaque" value="${c.destaque}" aria-label="Outra cor de destaque">`;
+  const amostras = (lista, campo, rot) => lista.map(cor => `<button type="button" data-campo="${campo}" data-cor="${cor}" style="background:${cor}" class="${cor === c[campo] ? "ativo" : ""}" aria-label="${rot} ${cor}" aria-pressed="${cor === c[campo]}"></button>`).join("")
+    + `<input type="color" name="${campo}" value="${esc(c[campo])}" aria-label="Outra ${rot.toLowerCase()}">`;
+  $("swatches").innerHTML = amostras(CORES, "destaque", "Cor de destaque");
+  $("swatchesMenu").innerHTML = amostras(CORES_MENU, "corMenu", "Cor do menu");
   $("fCfg").nome.value = c.nome; $("fCfg").alerta.value = c.alerta; $("fCfg").janela.value = c.janela;
   $("chkNotificar").checked = c.notificar;
   $("listaMenu").innerHTML = [...document.querySelectorAll("#menu .gm")].map(g => {
@@ -1121,15 +1128,15 @@ $("fAparencia").addEventListener("input", e => {
   const f = $("fAparencia"), c = db.cfg;
   c.tema = f.querySelector("[name=tema]:checked")?.value || c.tema;
   c.fonte = f.fonte.value; c.tamanho = +f.tamanho.value; c.linha = +f.linha.value; c.maiusculas = f.maiusculas.checked;
-  if (e.target.name === "destaque") c.destaque = e.target.value;
+  if (e.target.type === "color") c[e.target.name] = e.target.value;
   aplicarVisual(); salvar("cfg");
   $("outTam").textContent = c.tamanho + " px"; $("outLinha").textContent = c.linha.toFixed(2).replace(".", ",");
-  if (e.target.name !== "destaque") renderConfig(); // não recria o seletor de cor enquanto ele está aberto
+  if (e.target.type !== "color") renderConfig(); // não recria o seletor de cor enquanto ele está aberto
 });
-$("swatches").addEventListener("click", e => {
-  const cor = e.target.dataset.cor; if (!cor) return;
-  db.cfg.destaque = cor; aplicarVisual(); salvar("cfg"); renderConfig();
-});
+["swatches", "swatchesMenu"].forEach(id => $(id).addEventListener("click", e => {
+  const { cor, campo } = e.target.dataset; if (!cor) return;
+  db.cfg[campo] = cor; aplicarVisual(); salvar("cfg"); renderConfig();
+}));
 $("btDiscreto").addEventListener("click", () => { db.cfg.discreto = !db.cfg.discreto; salvar("cfg"); aplicarVisual(); });
 document.addEventListener("keydown", e => { if (e.ctrlKey && e.key.toLowerCase() === "d") { e.preventDefault(); $("btDiscreto").click(); } });
 $("listaBlocos").addEventListener("click", e => {
