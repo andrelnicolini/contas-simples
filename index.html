@@ -8,147 +8,596 @@
 <style>
 :root {
   --bg: #f4f6f8; --surface: #fff; --text: #0f2a3a; --muted: #5f7180; --border: #e2e7ec;
-  --green: #16a34a; --warn: #d97706; --late: #dc2626;
+  --green: #16a34a; --warn: #d97706; --late: #dc2626; --blue: #0284c7;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0d1820; --surface: #15232d; --text: #e6eef3; --muted: #93a5b3; --border: #24363f; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
-button, input { font: inherit; color: inherit; }
-header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: #0d4159; color: #fff; }
-header img { width: 40px; height: 40px; }
-header h1 { font-size: 1.3rem; margin: 0; }
-main { max-width: 900px; margin: 0 auto; padding: 24px 20px 60px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; display: grid; grid-template-columns: 210px 1fr; min-height: 100vh; }
+button, input, select { font: inherit; color: inherit; }
+nav { background: #0d4159; color: #fff; padding: 16px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+nav .marca { display: flex; align-items: center; gap: 10px; padding: 0 8px 16px; font-weight: 700; font-size: 1.1rem; }
+nav .marca img { width: 36px; height: 36px; }
+nav button { display: block; width: 100%; text-align: left; background: none; color: #cfe3ee; padding: 9px 12px; border-radius: 9px; margin-bottom: 2px; }
+nav button:hover { background: rgba(255,255,255,.08); }
+nav button.ativo { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
+main { padding: 22px 26px 60px; min-width: 0; max-width: 1100px; }
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.topo h1 { font-size: 1.4rem; margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
 .card small { color: var(--muted); display: block; }
 .card strong { font-size: 1.25rem; }
-.panel { margin-bottom: 18px; }
+.panel { margin-bottom: 18px; overflow-x: auto; }
 .panel h2 { font-size: 1rem; margin: 0 0 12px; }
-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+form.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
 label { font-size: .8rem; color: var(--muted); display: grid; gap: 4px; }
-input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+input, select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); min-width: 0; }
 button { padding: 8px 14px; border: 0; border-radius: 9px; cursor: pointer; background: var(--border); }
 button.primary { background: var(--green); color: #fff; font-weight: 600; }
-.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 th { font-size: .78rem; color: var(--muted); font-weight: 600; }
 .num { text-align: right; white-space: nowrap; }
-.tag { font-size: .75rem; padding: 2px 8px; border-radius: 99px; color: #fff; }
-.paga { background: var(--green); } .aberta { background: var(--muted); } .vence { background: var(--warn); } .vencida { background: var(--late); }
-tr.is-paga td:first-child { text-decoration: line-through; color: var(--muted); }
-.acoes button { padding: 5px 9px; margin-left: 4px; }
-.vazio { color: var(--muted); text-align: center; padding: 24px; }
-@media (max-width: 700px) { form { grid-template-columns: 1fr 1fr; } form button { grid-column: span 2; } }
+.pos { color: var(--green); } .neg { color: var(--late); }
+.tag { font-size: .75rem; padding: 2px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
+.paga, .recebido, .conciliado { background: var(--green); } .aberta, .previsto { background: var(--muted); }
+.vence { background: var(--warn); } .vencida, .atrasado, .pendente { background: var(--late); }
+.acoes { white-space: nowrap; text-align: right; }
+.acoes button, .acoes select { padding: 5px 9px; margin-left: 4px; }
+.vazio { color: var(--muted); text-align: center; padding: 20px; }
+.hint { color: var(--muted); font-size: .82rem; margin: 8px 0 0; }
+.barra { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+.barra div { height: 100%; background: var(--green); }
+.aplics { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.aplics .linha { display: flex; gap: 6px; margin-top: 8px; }
+.aplics .linha input { flex: 1; }
+details { margin-top: 8px; font-size: .85rem; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; }
+  nav { height: auto; position: static; display: flex; overflow-x: auto; gap: 4px; }
+  nav .marca { display: none; }
+  nav button { width: auto; white-space: nowrap; }
+}
 </style>
 </head>
 <body>
-<header><img src="build/icon.png" alt=""><h1>Minhas Contas</h1></header>
+<nav id="menu">
+  <div class="marca"><img src="build/icon.png" alt="">Minhas Contas</div>
+  <button data-tela="painel">📊 Painel</button>
+  <button data-tela="contas">🧾 Contas a pagar</button>
+  <button data-tela="receb">💰 Comissões</button>
+  <button data-tela="bancos">🏦 Contas bancárias</button>
+  <button data-tela="aplic">📈 Aplicações e caixinhas</button>
+  <button data-tela="pix">⚡ Chaves PIX</button>
+  <button data-tela="extrato">🔗 Conciliação bancária</button>
+  <button data-tela="config">⚙️ Configurações</button>
+</nav>
 <main>
-  <div class="cards">
-    <div class="card"><small>Total do mês</small><strong id="cTotal">–</strong></div>
-    <div class="card"><small>Já pago</small><strong id="cPago">–</strong></div>
-    <div class="card"><small>Falta pagar</small><strong id="cFalta">–</strong></div>
-    <div class="card"><small>Vencidas (todas)</small><strong id="cVencidas">–</strong></div>
+  <div class="topo">
+    <h1 id="titulo"></h1>
+    <label id="boxMes">Mês <input id="mes" type="month"></label>
   </div>
 
-  <section class="panel">
-    <h2>Nova conta</h2>
-    <form id="form">
-      <label>Descrição <input name="desc" required maxlength="80" placeholder="Ex.: Aluguel"></label>
-      <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
-      <label>Vencimento <input name="venc" type="date" required></label>
-      <label>Repetir (meses) <input name="vezes" type="number" min="1" max="60" value="1"></label>
-      <button class="primary">Adicionar</button>
-    </form>
+  <!-- Painel -->
+  <section data-view="painel">
+    <div class="cards" id="cardsPainel"></div>
+    <div class="panel"><h2>Próximos vencimentos (7 dias)</h2><table><tbody id="proximos"></tbody></table></div>
   </section>
 
-  <section class="panel">
-    <div class="toolbar">
-      <h2 style="margin:0">Contas</h2>
-      <input id="mes" type="month" aria-label="Mês">
+  <!-- Contas a pagar -->
+  <section data-view="contas">
+    <div class="cards" id="cardsContas"></div>
+    <div class="panel">
+      <h2>Nova conta</h2>
+      <form class="grade" id="fConta">
+        <label>Descrição <input name="desc" required maxlength="80" placeholder="Ex.: Aluguel"></label>
+        <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
+        <label>Vencimento <input name="venc" type="date" required></label>
+        <label>Pagar pela conta <select name="bancoId" class="selBanco"></select></label>
+        <label>Repetir (meses) <input name="vezes" type="number" min="1" max="60" value="1"></label>
+        <button class="primary">Adicionar</button>
+      </form>
     </div>
-    <table>
-      <thead><tr><th>Conta</th><th>Vencimento</th><th class="num">Valor</th><th>Status</th><th class="num">Ações</th></tr></thead>
-      <tbody id="lista"></tbody>
-    </table>
+    <div class="panel">
+      <table><thead><tr><th>Conta</th><th>Vencimento</th><th>Banco</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead>
+      <tbody id="listaContas"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Recebimentos de comissões -->
+  <section data-view="receb">
+    <div class="cards" id="cardsReceb"></div>
+    <div class="panel">
+      <h2>Nova comissão a receber</h2>
+      <form class="grade" id="fReceb">
+        <label>Cliente / empresa <input name="origem" required maxlength="60"></label>
+        <label>Descrição <input name="desc" maxlength="80" placeholder="Ex.: Venda do lote 12"></label>
+        <label>Valor da venda (R$) <input name="base" type="number" step="0.01" min="0.01" required></label>
+        <label>Comissão (%) <input name="pct" type="number" step="0.01" min="0" max="100" placeholder="vazio = valor já é a comissão"></label>
+        <label>Previsão <input name="data" type="date" required></label>
+        <label>Recebe na conta <select name="bancoId" class="selBanco"></select></label>
+        <button class="primary">Adicionar</button>
+      </form>
+    </div>
+    <div class="panel">
+      <table><thead><tr><th>Cliente</th><th>Descrição</th><th>Previsão</th><th class="num">Venda</th><th class="num">%</th><th class="num">Comissão</th><th>Status</th><th></th></tr></thead>
+      <tbody id="listaReceb"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Contas bancárias -->
+  <section data-view="bancos">
+    <div class="panel">
+      <h2>Nova conta bancária</h2>
+      <form class="grade" id="fBanco">
+        <label>Banco / apelido <input name="nome" required maxlength="40" placeholder="Ex.: Nubank"></label>
+        <label>Tipo <select name="tipo"><option>Corrente</option><option>Poupança</option><option>Pagamento</option><option>Salário</option></select></label>
+        <label>Agência <input name="agencia" maxlength="10" inputmode="numeric"></label>
+        <label>Conta <input name="conta" maxlength="20"></label>
+        <label>Saldo inicial (R$) <input name="saldoInicial" type="number" step="0.01" value="0" required></label>
+        <button class="primary">Adicionar</button>
+      </form>
+      <p class="hint">Saldo atual = saldo inicial + comissões recebidas − contas pagas − aportes em aplicações + resgates, por conta.</p>
+    </div>
+    <div class="panel">
+      <table><thead><tr><th>Banco</th><th>Tipo</th><th>Agência / conta</th><th class="num">Saldo atual</th><th></th></tr></thead>
+      <tbody id="listaBancos"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Aplicações e caixinhas -->
+  <section data-view="aplic">
+    <div class="cards" id="cardsAplic"></div>
+    <div class="panel">
+      <h2>Nova aplicação ou caixinha</h2>
+      <form class="grade" id="fAplic">
+        <label>Nome <input name="nome" required maxlength="40" placeholder="Ex.: Reserva de emergência"></label>
+        <label>Tipo <select name="tipo"><option>Caixinha</option><option>CDB</option><option>Tesouro Direto</option><option>Poupança</option><option>Fundo</option><option>Outro</option></select></label>
+        <label>Conta de origem <select name="bancoId" class="selBanco"></select></label>
+        <label>Meta (R$, opcional) <input name="meta" type="number" step="0.01" min="0"></label>
+        <label>Valor inicial (R$) <input name="inicial" type="number" step="0.01" min="0"></label>
+        <button class="primary">Adicionar</button>
+      </form>
+    </div>
+    <div class="aplics" id="listaAplic"></div>
+  </section>
+
+  <!-- PIX -->
+  <section data-view="pix">
+    <div class="panel">
+      <h2>Nova chave PIX</h2>
+      <form class="grade" id="fPix">
+        <label>Nome / favorecido <input name="nome" required maxlength="60"></label>
+        <label>Tipo <select name="tipo"><option>CPF</option><option>CNPJ</option><option>E-mail</option><option>Telefone</option><option>Aleatória</option></select></label>
+        <label>Chave <input name="chave" required maxlength="80"></label>
+        <label>Banco do favorecido <input name="banco" maxlength="40"></label>
+        <label>Uso <select name="dono"><option value="minha">Minha chave</option><option value="favorecido">De quem eu pago</option></select></label>
+        <button class="primary">Adicionar</button>
+      </form>
+    </div>
+    <div class="panel">
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Chave</th><th>Banco</th><th>Uso</th><th></th></tr></thead>
+      <tbody id="listaPix"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Conciliação -->
+  <section data-view="extrato">
+    <div class="panel">
+      <h2>Importar extrato</h2>
+      <form class="grade" id="fImport">
+        <label>Conta bancária <select name="bancoId" class="selBanco" required></select></label>
+        <label>Arquivo (.ofx ou .csv) <input name="arq" type="file" accept=".ofx,.csv,.txt" required></label>
+        <button class="primary">Importar</button>
+      </form>
+      <p class="hint">OFX: exporte no app/site do banco. CSV: uma linha por lançamento no formato <code>data;descrição;valor</code> (ex.: <code>10/12/2026;Aluguel;-1500,00</code>). Saídas negativas, entradas positivas.</p>
+      <p class="hint" id="msgImport"></p>
+    </div>
+    <div class="panel">
+      <div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Lançamentos do extrato</h2>
+        <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="soPend" checked> Só pendentes</label></div>
+      <table><thead><tr><th>Data</th><th>Banco</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="listaExtrato"></tbody></table>
+      <p class="hint">Conciliar liga o lançamento do extrato a uma conta (saída) ou comissão (entrada) de mesmo valor e a marca como paga/recebida. Sem par? Use “Criar lançamento”.</p>
+    </div>
+  </section>
+
+  <!-- Configurações -->
+  <section data-view="config">
+    <div class="panel">
+      <h2>Preferências</h2>
+      <form class="grade" id="fCfg">
+        <label>Avisar “vence logo” com quantos dias <input name="alerta" type="number" min="0" max="60" required></label>
+        <label>Janela da conciliação (dias de diferença) <input name="janela" type="number" min="0" max="90" required></label>
+        <button class="primary">Salvar</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Backup</h2>
+      <button id="btExport">Exportar backup (.json)</button>
+      <label style="display:inline-grid;margin-left:10px">Restaurar backup <input type="file" id="arqBackup" accept=".json"></label>
+      <p class="hint">Os dados ficam só neste computador. Faça backup com frequência.</p>
+    </div>
+    <div class="panel">
+      <h2>Zona de perigo</h2>
+      <button id="btApagar" style="background:var(--late);color:#fff">Apagar todos os dados</button>
+    </div>
   </section>
 </main>
 <script>
-const KEY = "contas-simples";
+/* ---------- utilidades ---------- */
+const round2 = n => Math.round(n * 100) / 100;
 const fmt = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const dataBR = iso => iso.split("-").reverse().join("/");
+const dataBR = iso => iso ? iso.split("-").reverse().join("/") : "";
+const dias = (de, ate) => Math.round((new Date(ate) - new Date(de)) / 86400000);
+const soma = (lista, f = x => x.valor) => round2(lista.reduce((s, x) => s + f(x), 0));
+const $ = id => document.getElementById(id);
 // Soma meses mantendo o dia; se o dia não existe no mês, usa o último (31/01 -> 28/02)
 function addMeses(iso, n) {
   const [y, m, d] = iso.split("-").map(Number);
   const ultimo = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10);
 }
-function status(c) {
-  if (c.paga) return "paga";
-  const dias = (new Date(c.venc) - new Date(hoje())) / 86400000;
-  return dias < 0 ? "vencida" : dias <= 3 ? "vence" : "aberta";
+function form(f) { return Object.fromEntries(new FormData(f)); }
+
+/* ---------- armazenamento ---------- */
+// "contas" mantém a chave da versão anterior para não perder os dados já cadastrados
+const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: "contas-simples:bancos",
+  aplic: "contas-simples:aplic", pix: "contas-simples:pix", extrato: "contas-simples:extrato", cfg: "contas-simples:cfg" };
+const CFG_PADRAO = { alerta: 3, janela: 10 };
+const db = {};
+function carregar() {
+  for (const [n, k] of Object.entries(KEYS)) {
+    try { db[n] = JSON.parse(localStorage.getItem(k)); } catch (e) { db[n] = null; }
+    if (n === "cfg") db.cfg = { ...CFG_PADRAO, ...(db.cfg || {}) };
+    else if (!Array.isArray(db[n])) db[n] = [];
+  }
 }
-const ROTULO = { paga: "Paga", aberta: "Em aberto", vence: "Vence logo", vencida: "Vencida" };
+function salvar(...nomes) {
+  try { nomes.forEach(n => localStorage.setItem(KEYS[n], JSON.stringify(db[n]))); }
+  catch (e) { alert("Não foi possível salvar: " + e.message); }
+}
+carregar();
 
-let contas;
-try { contas = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { contas = []; }
-const salvar = () => localStorage.setItem(KEY, JSON.stringify(contas));
+/* ---------- regras ---------- */
+function statusConta(c) {
+  if (c.paga) return "paga";
+  const d = dias(hoje(), c.venc);
+  return d < 0 ? "vencida" : d <= db.cfg.alerta ? "vence" : "aberta";
+}
+const statusReceb = r => r.recebido ? "recebido" : r.data < hoje() ? "atrasado" : "previsto";
+const ROTULO = { paga: "Paga", aberta: "Em aberto", vence: "Vence logo", vencida: "Vencida",
+  recebido: "Recebido", previsto: "Previsto", atrasado: "Atrasado", conciliado: "Conciliado", pendente: "Pendente" };
+const tag = s => `<span class="tag ${s}">${ROTULO[s]}</span>`;
+const saldoAplic = a => soma(a.movs);
+const nomeBanco = id => db.bancos.find(b => b.id === id)?.nome || "—";
+function saldoBanco(b) {
+  return round2(b.saldoInicial
+    + soma(db.receb.filter(r => r.recebido && r.bancoId === b.id))
+    - soma(db.contas.filter(c => c.paga && c.bancoId === b.id))
+    - soma(db.aplic.filter(a => a.bancoId === b.id), saldoAplic));
+}
+const doMes = (lista, campo) => lista.filter(x => x[campo].startsWith($("mes").value)).sort((a, b) => a[campo].localeCompare(b[campo]));
+const cards = itens => itens.map(([t, v]) => `<div class="card"><small>${t}</small><strong>${v}</strong></div>`).join("");
+const vazio = (cols, txt) => `<tr><td colspan="${cols}" class="vazio">${txt}</td></tr>`;
+const btn = (acao, id, txt, extra = "") => `<button data-acao="${acao}" data-id="${id}" ${extra}>${txt}</button>`;
 
-const $ = id => document.getElementById(id);
-$("mes").value = hoje().slice(0, 7);
-$("form").venc.value = hoje();
+/* ---------- extrato: leitura de arquivos ---------- */
+function parseValor(s) {
+  s = String(s).trim().replace(/[R$\s"]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  return round2(parseFloat(s));
+}
+function parseData(s) {
+  s = String(s).trim().replace(/"/g, "");
+  let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+}
+// shortcut: CSV só no formato data;descrição;valor; trocar por um mapeamento de colunas se aparecerem bancos com outro layout
+function parseCSV(txt) {
+  return txt.split(/\r?\n/).map(l => l.split(";")).filter(c => c.length >= 3).map(c => ({
+    data: parseData(c[0]), desc: c.slice(1, -1).join(";").replace(/"/g, "").trim(), valor: parseValor(c[c.length - 1])
+  })).filter(l => l.data && !isNaN(l.valor) && l.valor !== 0);
+}
+function parseOFX(txt) {
+  return [...txt.matchAll(/<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi)].map(m => {
+    const t = tag => (m[1].match(new RegExp(`<${tag}>([^<\\r\\n]*)`, "i")) || [])[1]?.trim() || "";
+    const d = t("DTPOSTED");
+    return { data: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, desc: t("MEMO") || t("NAME"),
+      valor: round2(parseFloat(t("TRNAMT").replace(",", "."))), fitid: t("FITID") };
+  }).filter(l => /^\d{4}-\d{2}-\d{2}$/.test(l.data) && !isNaN(l.valor));
+}
+async function lerTexto(arq) {
+  const buf = await arq.arrayBuffer();
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch (e) { return new TextDecoder("windows-1252").decode(buf); } // extratos de bancos brasileiros costumam vir em Latin-1
+}
+function candidatos(l) {
+  const usados = new Set(db.extrato.filter(x => x.conc).map(x => x.conc.id));
+  const [lista, tipo, campo] = l.valor < 0 ? [db.contas, "conta", "venc"] : [db.receb, "receb", "data"];
+  return lista.filter(i => !usados.has(i.id) && i.valor === Math.abs(l.valor) && Math.abs(dias(i[campo], l.data)) <= db.cfg.janela)
+    .sort((a, b) => Math.abs(dias(a[campo], l.data)) - Math.abs(dias(b[campo], l.data)))
+    .map(i => ({ tipo, item: i, rot: `${dataBR(i[campo])} · ${i.desc || i.origem}` }));
+}
+const alvo = conc => (conc.tipo === "conta" ? db.contas : db.receb).find(i => i.id === conc.id);
+const campoOk = conc => conc.tipo === "conta" ? "paga" : "recebido";
+
+/* ---------- telas ---------- */
+const TITULOS = { painel: "Painel", contas: "Contas a pagar", receb: "Recebimentos de comissões", bancos: "Contas bancárias",
+  aplic: "Aplicações e caixinhas", pix: "Chaves PIX", extrato: "Conciliação bancária", config: "Configurações" };
+let tela = "painel";
+function irPara(t) {
+  tela = t;
+  document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== t);
+  document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("ativo", b.dataset.tela === t));
+  $("titulo").textContent = TITULOS[t];
+  $("boxMes").hidden = !["painel", "contas", "receb"].includes(t);
+  render();
+}
 
 function render() {
-  const doMes = contas.filter(c => c.venc.startsWith($("mes").value)).sort((a, b) => a.venc.localeCompare(b.venc));
-  const total = doMes.reduce((s, c) => s + c.valor, 0);
-  const pago = doMes.filter(c => c.paga).reduce((s, c) => s + c.valor, 0);
-  $("cTotal").textContent = fmt(total);
-  $("cPago").textContent = fmt(pago);
-  $("cFalta").textContent = fmt(total - pago);
-  $("cVencidas").textContent = contas.filter(c => status(c) === "vencida").length;
-  $("lista").innerHTML = doMes.length ? doMes.map(c => {
-    const s = status(c);
-    return `<tr class="is-${s}"><td>${esc(c.desc)}</td><td>${dataBR(c.venc)}</td><td class="num">${fmt(c.valor)}</td>
-      <td><span class="tag ${s}">${ROTULO[s]}</span></td>
-      <td class="num acoes"><button data-pagar="${c.id}">${c.paga ? "Desfazer" : "Pagar"}</button><button data-excluir="${c.id}" aria-label="Excluir ${esc(c.desc)}">🗑</button></td></tr>`;
-  }).join("") : `<tr><td colspan="5" class="vazio">Nenhuma conta neste mês.</td></tr>`;
+  const opts = `<option value="">— nenhuma —</option>` + db.bancos.map(b => `<option value="${b.id}">${esc(b.nome)}</option>`).join("");
+  document.querySelectorAll(".selBanco").forEach(s => { const v = s.value; s.innerHTML = opts; s.value = v; });
+
+  // Painel
+  const contasMes = doMes(db.contas, "venc"), recebMes = doMes(db.receb, "data");
+  $("cardsPainel").innerHTML = cards([
+    ["Saldo nas contas bancárias", fmt(soma(db.bancos, saldoBanco))],
+    ["Aplicações e caixinhas", fmt(soma(db.aplic, saldoAplic))],
+    ["A pagar no mês", fmt(soma(contasMes.filter(c => !c.paga)))],
+    ["A receber no mês", fmt(soma(recebMes.filter(r => !r.recebido)))],
+    ["Contas vencidas", db.contas.filter(c => statusConta(c) === "vencida").length],
+    ["Extrato a conciliar", db.extrato.filter(l => !l.conc).length]
+  ]);
+  const prox = [
+    ...db.contas.filter(c => !c.paga).map(c => ({ d: c.venc, t: c.desc, v: -c.valor, s: statusConta(c) })),
+    ...db.receb.filter(r => !r.recebido).map(r => ({ d: r.data, t: `Comissão · ${r.origem}`, v: r.valor, s: statusReceb(r) }))
+  ].filter(x => dias(hoje(), x.d) <= 7).sort((a, b) => a.d.localeCompare(b.d));
+  $("proximos").innerHTML = prox.length ? prox.map(x => `<tr><td>${dataBR(x.d)}</td><td>${esc(x.t)}</td><td class="num ${x.v < 0 ? "neg" : "pos"}">${fmt(x.v)}</td><td>${tag(x.s)}</td></tr>`).join("")
+    : vazio(4, "Nada pendente para os próximos 7 dias.");
+
+  // Contas a pagar
+  const totC = soma(contasMes), pagoC = soma(contasMes.filter(c => c.paga));
+  $("cardsContas").innerHTML = cards([["Total do mês", fmt(totC)], ["Já pago", fmt(pagoC)], ["Falta pagar", fmt(totC - pagoC)],
+    ["Vencidas (todas)", db.contas.filter(c => statusConta(c) === "vencida").length]]);
+  $("listaContas").innerHTML = contasMes.length ? contasMes.map(c => { const s = statusConta(c); return `<tr>
+    <td>${esc(c.desc)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td><td class="num">${fmt(c.valor)}</td><td>${tag(s)}</td>
+    <td class="acoes">${btn("pagar", c.id, c.paga ? "Desfazer" : "Pagar")}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`; }).join("")
+    : vazio(6, "Nenhuma conta neste mês.");
+
+  // Comissões
+  const totR = soma(recebMes), recR = soma(recebMes.filter(r => r.recebido));
+  $("cardsReceb").innerHTML = cards([["Comissões do mês", fmt(totR)], ["Já recebido", fmt(recR)], ["Falta receber", fmt(totR - recR)],
+    ["Atrasadas (todas)", db.receb.filter(r => statusReceb(r) === "atrasado").length]]);
+  $("listaReceb").innerHTML = recebMes.length ? recebMes.map(r => `<tr>
+    <td>${esc(r.origem)}</td><td>${esc(r.desc)}</td><td>${dataBR(r.data)}</td><td class="num">${fmt(r.base)}</td>
+    <td class="num">${r.pct == null ? "—" : r.pct.toLocaleString("pt-BR") + "%"}</td><td class="num">${fmt(r.valor)}</td><td>${tag(statusReceb(r))}</td>
+    <td class="acoes">${btn("receber", r.id, r.recebido ? "Desfazer" : "Recebi")}${btn("excluirReceb", r.id, "🗑", `aria-label="Excluir comissão ${esc(r.origem)}"`)}</td></tr>`).join("")
+    : vazio(8, "Nenhuma comissão prevista neste mês.");
+
+  // Bancos
+  $("listaBancos").innerHTML = db.bancos.length ? db.bancos.map(b => { const s = saldoBanco(b); return `<tr>
+    <td>${esc(b.nome)}</td><td>${esc(b.tipo)}</td><td>${esc(b.agencia)} / ${esc(b.conta)}</td>
+    <td class="num ${s < 0 ? "neg" : ""}">${fmt(s)}</td><td class="acoes">${btn("excluirBanco", b.id, "🗑", `aria-label="Excluir ${esc(b.nome)}"`)}</td></tr>`; }).join("")
+    : vazio(5, "Cadastre suas contas bancárias para acompanhar saldos e conciliar extratos.");
+
+  // Aplicações
+  const caix = db.aplic.filter(a => a.tipo === "Caixinha");
+  $("cardsAplic").innerHTML = cards([["Total aplicado", fmt(soma(db.aplic, saldoAplic))], ["Em caixinhas", fmt(soma(caix, saldoAplic))],
+    ["Em investimentos", fmt(soma(db.aplic.filter(a => a.tipo !== "Caixinha"), saldoAplic))]]);
+  $("listaAplic").innerHTML = db.aplic.length ? db.aplic.map(a => { const s = saldoAplic(a), p = a.meta ? Math.min(100, s / a.meta * 100) : null; return `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:8px"><div><strong style="font-size:1rem">${esc(a.nome)}</strong><small>${esc(a.tipo)} · ${esc(nomeBanco(a.bancoId))}</small></div>
+    ${btn("excluirAplic", a.id, "🗑", `aria-label="Excluir ${esc(a.nome)}"`)}</div>
+    <strong>${fmt(s)}</strong>
+    ${p == null ? "" : `<div class="barra" role="progressbar" aria-valuenow="${p.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${p}%"></div></div><small>${p.toFixed(0)}% da meta de ${fmt(a.meta)}</small>`}
+    <div class="linha"><input id="mv-${a.id}" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" aria-label="Valor do movimento">
+    ${btn("aporte", a.id, "Aportar")}${btn("resgate", a.id, "Resgatar")}</div>
+    <details><summary>Movimentos (${a.movs.length})</summary>${a.movs.slice().reverse().map(m => `<div>${dataBR(m.data)} · <span class="${m.valor < 0 ? "neg" : "pos"}">${fmt(m.valor)}</span></div>`).join("")}</details>
+    </div>`; }).join("") : `<div class="vazio">Nenhuma aplicação ou caixinha cadastrada.</div>`;
+
+  // PIX
+  $("listaPix").innerHTML = db.pix.length ? db.pix.map(p => `<tr><td>${esc(p.nome)}</td><td>${esc(p.tipo)}</td><td><code>${esc(p.chave)}</code></td>
+    <td>${esc(p.banco)}</td><td>${p.dono === "minha" ? "Minha" : "Favorecido"}</td>
+    <td class="acoes">${btn("copiar", p.id, "Copiar")}${btn("excluirPix", p.id, "🗑", `aria-label="Excluir chave de ${esc(p.nome)}"`)}</td></tr>`).join("")
+    : vazio(6, "Nenhuma chave PIX cadastrada.");
+
+  // Extrato
+  const linhas = db.extrato.filter(l => !$("soPend").checked || !l.conc).sort((a, b) => b.data.localeCompare(a.data));
+  $("listaExtrato").innerHTML = linhas.length ? linhas.map(l => {
+    let sit, acoes;
+    if (l.conc) {
+      const i = alvo(l.conc);
+      sit = `${tag("conciliado")} <small>${l.conc.tipo === "conta" ? "Conta" : "Comissão"}: ${esc(i ? (i.desc || i.origem) : "?")}</small>`;
+      acoes = btn("desconciliar", l.id, "Desfazer");
+    } else {
+      const cand = candidatos(l);
+      sit = tag("pendente");
+      acoes = (cand.length ? `<select id="cand-${l.id}" aria-label="Par para conciliar">${cand.map(c => `<option value="${c.tipo}:${c.item.id}">${esc(c.rot)}</option>`).join("")}</select>${btn("conciliar", l.id, "Conciliar")}` : "")
+        + btn("criarLanc", l.id, "Criar lançamento") + btn("excluirLinha", l.id, "🗑", `aria-label="Excluir lançamento do extrato"`);
+    }
+    return `<tr><td>${dataBR(l.data)}</td><td>${esc(nomeBanco(l.bancoId))}</td><td>${esc(l.desc)}</td>
+      <td class="num ${l.valor < 0 ? "neg" : "pos"}">${fmt(l.valor)}</td><td>${sit}</td><td class="acoes">${acoes}</td></tr>`;
+  }).join("") : vazio(6, db.extrato.length ? "Tudo conciliado 🎉" : "Importe um extrato para começar.");
+
+  // Configurações
+  $("fCfg").alerta.value = db.cfg.alerta;
+  $("fCfg").janela.value = db.cfg.janela;
 }
 
-$("form").addEventListener("submit", e => {
+/* ---------- cadastros ---------- */
+const aoEnviar = (id, fn) => $(id).addEventListener("submit", e => { e.preventDefault(); if (fn(form(e.target), e.target) !== false) { e.target.reset(); padroes(); render(); } });
+
+aoEnviar("fConta", d => {
+  const vezes = Math.min(60, Math.max(1, parseInt(d.vezes) || 1)), nome = d.desc.trim();
+  for (let i = 0; i < vezes; i++)
+    db.contas.push({ id: uid(), desc: vezes > 1 ? `${nome} (${i + 1}/${vezes})` : nome, valor: round2(+d.valor), venc: addMeses(d.venc, i), paga: false, bancoId: d.bancoId || null });
+  salvar("contas"); $("mes").value = d.venc.slice(0, 7);
+});
+aoEnviar("fReceb", d => {
+  const base = round2(+d.base), pct = d.pct === "" ? null : +d.pct;
+  db.receb.push({ id: uid(), origem: d.origem.trim(), desc: d.desc.trim(), base, pct, valor: pct == null ? base : round2(base * pct / 100),
+    data: d.data, recebido: false, bancoId: d.bancoId || null });
+  salvar("receb"); $("mes").value = d.data.slice(0, 7);
+});
+aoEnviar("fBanco", d => {
+  db.bancos.push({ id: uid(), nome: d.nome.trim(), tipo: d.tipo, agencia: d.agencia.trim(), conta: d.conta.trim(), saldoInicial: round2(+d.saldoInicial) });
+  salvar("bancos");
+});
+aoEnviar("fAplic", d => {
+  const ini = round2(+d.inicial || 0);
+  db.aplic.push({ id: uid(), nome: d.nome.trim(), tipo: d.tipo, bancoId: d.bancoId || null, meta: +d.meta || null,
+    movs: ini > 0 ? [{ data: hoje(), valor: ini }] : [] });
+  salvar("aplic");
+});
+// shortcut: valida só o formato das chaves (sem dígitos verificadores de CPF/CNPJ); adicionar se cadastros errados virarem problema
+function normalizarPix(tipo, chave) {
+  const dig = chave.replace(/\D/g, "");
+  if (tipo === "CPF") return dig.length === 11 ? dig : null;
+  if (tipo === "CNPJ") return dig.length === 14 ? dig : null;
+  if (tipo === "E-mail") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(chave.trim()) ? chave.trim().toLowerCase() : null;
+  if (tipo === "Telefone") { const n = dig.replace(/^55(?=\d{10,11}$)/, ""); return /^\d{10,11}$/.test(n) ? "+55" + n : null; }
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chave.trim()) ? chave.trim().toLowerCase() : null;
+}
+aoEnviar("fPix", d => {
+  const chave = normalizarPix(d.tipo, d.chave);
+  if (!chave) { alert(`Chave inválida para o tipo ${d.tipo}.`); return false; }
+  db.pix.push({ id: uid(), nome: d.nome.trim(), tipo: d.tipo, chave, banco: d.banco.trim(), dono: d.dono });
+  salvar("pix");
+});
+aoEnviar("fCfg", d => { db.cfg.alerta = +d.alerta; db.cfg.janela = +d.janela; salvar("cfg"); });
+
+$("fImport").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = e.target;
-  const valor = Math.round(parseFloat(f.valor.value) * 100) / 100;
-  const vezes = Math.min(60, Math.max(1, parseInt(f.vezes.value) || 1));
-  const nome = f.desc.value.trim();
-  for (let i = 0; i < vezes; i++) {
-    contas.push({ id: uid(), desc: vezes > 1 ? `${nome} (${i + 1}/${vezes})` : nome, valor, venc: addMeses(f.venc.value, i), paga: false });
-  }
-  salvar();
-  $("mes").value = f.venc.value.slice(0, 7);
-  f.desc.value = ""; f.valor.value = ""; f.vezes.value = 1;
+  const f = e.target, arq = f.arq.files[0], bancoId = f.bancoId.value;
+  if (!bancoId) { alert("Escolha a conta bancária do extrato."); return; }
+  const txt = await lerTexto(arq);
+  const linhas = /<OFX>/i.test(txt) ? parseOFX(txt) : parseCSV(txt);
+  // Evita duplicar ao importar o mesmo extrato de novo: pelo FITID do OFX, ou por data+valor+descrição no CSV
+  const chave = l => l.fitid ? `${bancoId}|${l.fitid}` : `${bancoId}|${l.data}|${l.valor}|${l.desc}`;
+  const existentes = new Set(db.extrato.map(l => l.fitid ? `${l.bancoId}|${l.fitid}` : `${l.bancoId}|${l.data}|${l.valor}|${l.desc}`));
+  const novas = linhas.filter(l => !existentes.has(chave(l)));
+  novas.forEach(l => db.extrato.push({ id: uid(), bancoId, ...l, conc: null }));
+  salvar("extrato");
+  $("msgImport").textContent = linhas.length
+    ? `${novas.length} lançamento(s) importado(s)${linhas.length - novas.length ? `, ${linhas.length - novas.length} já existia(m)` : ""}.`
+    : "Nenhum lançamento reconhecido no arquivo. Confira o formato.";
+  f.arq.value = "";
   render();
 });
+$("soPend").addEventListener("change", render);
 
-$("lista").addEventListener("click", e => {
-  const { pagar, excluir } = e.target.dataset;
-  if (pagar) { const c = contas.find(c => c.id === pagar); c.paga = !c.paga; }
-  else if (excluir) {
-    if (!confirm("Excluir esta conta?")) return;
-    contas = contas.filter(c => c.id !== excluir);
-  } else return;
-  salvar(); render();
+/* ---------- ações dos botões ---------- */
+const achar = (col, id) => db[col].find(x => x.id === id);
+function remover(col, id) { db[col] = db[col].filter(x => x.id !== id); }
+// Ao apagar uma conta/comissão, solta o lançamento de extrato que estava ligado a ela
+function soltarExtrato(id) { db.extrato.forEach(l => { if (l.conc?.id === id) l.conc = null; }); salvar("extrato"); }
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); }
+  catch (e) { const t = document.createElement("textarea"); t.value = txt; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+}
+
+const ACOES = {
+  pagar: id => { const c = achar("contas", id); c.paga = !c.paga; salvar("contas"); },
+  receber: id => { const r = achar("receb", id); r.recebido = !r.recebido; salvar("receb"); },
+  excluirConta: id => { if (!confirm("Excluir esta conta?")) return; remover("contas", id); soltarExtrato(id); salvar("contas"); },
+  excluirReceb: id => { if (!confirm("Excluir esta comissão?")) return; remover("receb", id); soltarExtrato(id); salvar("receb"); },
+  excluirBanco: id => {
+    const usos = ["contas", "receb", "aplic", "extrato"].reduce((n, col) => n + db[col].filter(x => x.bancoId === id).length, 0);
+    if (usos) { alert(`Esta conta bancária está ligada a ${usos} registro(s). Exclua ou altere esses registros antes.`); return; }
+    if (!confirm("Excluir esta conta bancária?")) return;
+    remover("bancos", id); salvar("bancos");
+  },
+  excluirAplic: id => { if (!confirm("Excluir esta aplicação e todo o seu histórico de movimentos?")) return; remover("aplic", id); salvar("aplic"); },
+  excluirPix: id => { if (!confirm("Excluir esta chave PIX?")) return; remover("pix", id); salvar("pix"); },
+  excluirLinha: id => { remover("extrato", id); salvar("extrato"); },
+  copiar: id => { copiar(achar("pix", id).chave); },
+  aporte: id => mover(id, 1),
+  resgate: id => mover(id, -1),
+  conciliar: id => {
+    const l = achar("extrato", id), [tipo, alvoId] = $("cand-" + id).value.split(":");
+    const conc = { tipo, id: alvoId }, i = alvo(conc);
+    conc.antes = { ok: i[campoOk(conc)], bancoId: i.bancoId ?? null };
+    i[campoOk(conc)] = true; i.bancoId = l.bancoId; l.conc = conc;
+    salvar("extrato", "contas", "receb");
+  },
+  desconciliar: id => {
+    const l = achar("extrato", id), i = alvo(l.conc);
+    if (i && l.conc.criado) { remover(l.conc.tipo === "conta" ? "contas" : "receb", i.id); }
+    else if (i) { i[campoOk(l.conc)] = l.conc.antes.ok; i.bancoId = l.conc.antes.bancoId; }
+    l.conc = null;
+    salvar("extrato", "contas", "receb");
+  },
+  criarLanc: id => {
+    const l = achar("extrato", id), v = Math.abs(l.valor), novo = uid();
+    if (l.valor < 0) db.contas.push({ id: novo, desc: l.desc || "Débito do extrato", valor: v, venc: l.data, paga: true, bancoId: l.bancoId });
+    else db.receb.push({ id: novo, origem: "Extrato", desc: l.desc, base: v, pct: null, valor: v, data: l.data, recebido: true, bancoId: l.bancoId });
+    l.conc = { tipo: l.valor < 0 ? "conta" : "receb", id: novo, criado: true };
+    salvar("extrato", "contas", "receb");
+  }
+};
+function mover(id, sinal) {
+  const a = achar("aplic", id), v = round2(+$("mv-" + id).value);
+  if (!(v > 0)) { alert("Informe um valor maior que zero."); return; }
+  if (sinal < 0 && v > saldoAplic(a)) { alert("O resgate é maior que o saldo da aplicação."); return; }
+  a.movs.push({ data: hoje(), valor: sinal * v });
+  salvar("aplic");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-acao]");
+  if (b) { ACOES[b.dataset.acao](b.dataset.id); render(); }
+  const t = e.target.closest("#menu button");
+  if (t) irPara(t.dataset.tela);
 });
 $("mes").addEventListener("change", render);
 
-console.assert(addMeses("2026-01-31", 1) === "2026-02-28" && addMeses("2026-11-15", 2) === "2027-01-15", "addMeses falhou");
-render();
+/* ---------- backup ---------- */
+$("btExport").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ versao: 2, ...db }, null, 2)], { type: "application/json" }));
+  a.download = `minhas-contas-backup-${hoje()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$("arqBackup").addEventListener("change", async e => {
+  const arq = e.target.files[0]; if (!arq) return;
+  let d;
+  try { d = JSON.parse(await arq.text()); } catch (err) { alert("Arquivo de backup inválido."); return; }
+  const ok = Object.keys(KEYS).every(n => n === "cfg" ? d[n] == null || typeof d[n] === "object" : d[n] == null || Array.isArray(d[n]));
+  if (!ok) { alert("Este arquivo não parece um backup do Minhas Contas."); return; }
+  if (!confirm("Restaurar este backup? Os dados atuais serão substituídos.")) { e.target.value = ""; return; }
+  Object.keys(KEYS).forEach(n => { db[n] = n === "cfg" ? { ...CFG_PADRAO, ...(d.cfg || {}) } : (d[n] || []); });
+  salvar(...Object.keys(KEYS)); e.target.value = ""; render();
+});
+$("btApagar").addEventListener("click", () => {
+  if (!confirm("Apagar TODOS os dados deste computador? Isso não pode ser desfeito. Exporte um backup antes.")) return;
+  Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+  carregar(); render();
+});
+
+/* ---------- início ---------- */
+function padroes() {
+  if (!$("fConta").venc.value) $("fConta").venc.value = hoje();
+  if (!$("fReceb").data.value) $("fReceb").data.value = hoje();
+}
+$("mes").value = hoje().slice(0, 7);
+padroes();
+irPara("painel");
+
+// auto-checagem das regras com lógica não trivial
+console.assert(addMeses("2026-01-31", 1) === "2026-02-28" && addMeses("2026-11-15", 2) === "2027-01-15", "addMeses");
+console.assert(parseValor("-1.234,56") === -1234.56 && parseValor("99.90") === 99.9 && parseValor("R$ 10,00") === 10, "parseValor");
+console.assert(parseData("10/12/2026") === "2026-12-10" && parseData("x") === null, "parseData");
+console.assert(parseCSV("Data;Descrição;Valor\n10/12/2026;Aluguel;-1.500,00").length === 1, "parseCSV");
+console.assert(parseOFX("<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261210120000[-3:BRT]<TRNAMT>-99.90<FITID>A1<MEMO>Internet</STMTTRN>")[0].valor === -99.9, "parseOFX");
+console.assert(normalizarPix("Telefone", "(11) 98765-4321") === "+5511987654321" && normalizarPix("CPF", "123") === null, "normalizarPix");
 </script>
 </body>
 </html>
