@@ -185,7 +185,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
   <div class="gm">
   <div class="grupo">Movimento</div>
     <button data-tela="contas" title="Contas a pagar" aria-label="Contas a pagar">🧾 <span>Contas a pagar</span></button>
-    <button data-tela="receb" title="Comissões" aria-label="Comissões">💰 <span>Comissões</span></button>
+    <button data-tela="receb" title="Entradas" aria-label="Entradas">💰 <span>Entradas</span></button>
     <button data-tela="extrato" title="Conciliação bancária" aria-label="Conciliação bancária">🔗 <span>Conciliação bancária</span></button>
   </div>
   <div class="gm">
@@ -216,7 +216,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
   <section data-view="painel">
     <div class="panel">
       <div class="saudacao"><div><b id="ola"></b><div class="sub" id="hojeTxt"></div></div>
-        <div class="botoes nao-imprimir"><button class="primary" data-ir="contas">➕ Nova conta</button><button data-ir="receb">💰 Nova comissão</button><button data-ir="relatorio">📑 Relatório</button><button data-ir="config" title="Escolher e ordenar os blocos do dashboard">🧩 Personalizar</button></div></div>
+        <div class="botoes nao-imprimir"><button class="primary" data-ir="contas">➕ Nova conta</button><button data-ir="receb">💰 Nova entrada</button><button data-ir="relatorio">📑 Relatório</button><button data-ir="config" title="Escolher e ordenar os blocos do dashboard">🧩 Personalizar</button></div></div>
     </div>
     <div class="graficos">
       <div class="largo" data-bloco="alertas"><ul class="alertas panel" id="alertas"></ul></div>
@@ -227,11 +227,11 @@ html:not(.desktop) .so-desktop { display: none !important; }
       </div>
       <div class="panel largo" data-bloco="meses">
         <h2>Entradas x saídas — últimos 6 meses</h2>
-        <div class="legenda"><span><i style="background:var(--s1)"></i>Entradas (comissões)</span><span><i style="background:var(--s2)"></i>Saídas (contas)</span></div>
+        <div class="legenda"><span><i style="background:var(--s1)"></i>Entradas</span><span><i style="background:var(--s2)"></i>Saídas (contas)</span></div>
         <div id="gMeses"></div>
       </div>
       <div class="panel" data-bloco="categorias"><h2>Saídas do mês por categoria</h2><div id="gCategorias"></div></div>
-      <div class="panel" data-bloco="plataformas"><h2>Comissões do mês por plataforma</h2><div id="gPlataformas"></div></div>
+      <div class="panel" data-bloco="plataformas"><h2>Entradas do mês por fonte</h2><div id="gPlataformas"></div></div>
       <div class="panel" data-bloco="maiores"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
       <div class="panel" data-bloco="andamento"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
       <div class="panel" data-bloco="proximos"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
@@ -246,13 +246,13 @@ html:not(.desktop) .so-desktop { display: none !important; }
     </div>
     <div class="cards" id="cardsRel"></div>
     <div class="graficos">
-      <div class="panel"><h2>Entradas por plataforma</h2>
-        <table><thead><tr><th>Plataforma</th><th class="num">Previsto</th><th class="num">Recebido</th></tr></thead><tbody id="relEntradas"></tbody></table></div>
+      <div class="panel"><h2>Entradas por fonte</h2>
+        <table><thead><tr><th>Fonte</th><th class="num">Previsto</th><th class="num">Recebido</th></tr></thead><tbody id="relEntradas"></tbody></table></div>
       <div class="panel"><h2>Saídas por categoria</h2>
         <table><thead><tr><th>Categoria</th><th class="num">Previsto</th><th class="num">Pago</th><th class="num">% das saídas</th></tr></thead><tbody id="relSaidas"></tbody></table></div>
     </div>
     <div class="panel"><h2>Todos os lançamentos do mês</h2>
-      <table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria / plataforma</th><th>Banco</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+      <table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria / fonte</th><th>Banco</th><th class="num">Valor</th><th>Situação</th></tr></thead>
       <tbody id="relLista"></tbody></table></div>
   </section>
 
@@ -320,32 +320,32 @@ html:not(.desktop) .so-desktop { display: none !important; }
     </details>
   </section>
 
-  <!-- ===== Comissões ===== -->
+  <!-- ===== Entradas (comissões, salário, férias…) ===== -->
   <section data-view="receb">
     <div class="cards" id="cardsReceb"></div>
     <div class="panel nao-imprimir">
-      <h2 id="tituloReceb">Nova comissão a receber</h2>
+      <h2 id="tituloReceb">Nova entrada a receber</h2>
       <form class="grade" id="fReceb">
-        <label>Plataforma <select name="origem" id="selPlat"></select></label>
-        <label>Descrição <input name="desc" maxlength="80" placeholder="Ex.: Comissões de novembro"></label>
-        <label>Valor da comissão (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
+        <label>Fonte <select name="origem" id="selPlat"></select></label>
+        <label>Descrição <input name="desc" maxlength="80" placeholder="Ex.: Salário de novembro"></label>
+        <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
         <label>Previsão de recebimento <input name="data" type="date" required></label>
         <label>Recebe na conta <select name="bancoId" class="selBanco"></select></label>
         <div class="botoes"><button class="primary" id="btReceb">Adicionar</button><button type="button" id="cancReceb" hidden>Cancelar</button></div>
       </form>
     </div>
     <div class="panel">
-      <table><thead><tr><th>Plataforma</th><th>Descrição</th><th>Previsão</th><th>Banco</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
+      <table><thead><tr><th>Fonte</th><th>Descrição</th><th>Previsão</th><th>Banco</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
       <tbody id="listaReceb"></tbody></table>
     </div>
     <details class="panel nao-imprimir" id="boxPlats">
-      <summary>🛍️ Minhas plataformas</summary>
+      <summary>🛍️ Fontes de entrada (plataformas, salário, férias…)</summary>
       <form class="botoes" id="fPlatNova" style="margin:12px 0">
-        <input name="nome" required maxlength="40" placeholder="Nova plataforma (ex.: Amazon)" aria-label="Nome da nova plataforma">
-        <button class="primary">Adicionar plataforma</button>
+        <input name="nome" required maxlength="40" placeholder="Nova fonte (ex.: Amazon, Aluguel recebido)" aria-label="Nome da nova fonte de entrada">
+        <button class="primary">Adicionar fonte</button>
       </form>
-      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th class="num">Comissões</th><th></th></tr></thead><tbody id="listaPlats"></tbody></table>
-      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto). Renomear atualiza todas as comissões dessa plataforma.</p>
+      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th class="num">Entradas</th><th></th></tr></thead><tbody id="listaPlats"></tbody></table>
+      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto). Renomear atualiza todas as entradas dessa fonte.</p>
     </details>
   </section>
 
@@ -361,7 +361,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <label>Saldo inicial (R$) <input name="saldoInicial" type="number" step="0.01" value="0" required></label>
         <button class="primary">Adicionar</button>
       </form>
-      <p class="hint">Saldo atual = saldo inicial + comissões recebidas − contas pagas − valor guardado em aplicações e caixinhas desta conta.</p>
+      <p class="hint">Saldo atual = saldo inicial + entradas recebidas − contas pagas − valor guardado em aplicações e caixinhas desta conta.</p>
     </div>
     <div class="panel">
       <table><thead><tr><th>Banco</th><th>Tipo</th><th>Agência / conta</th><th class="num">Saldo atual</th><th></th></tr></thead>
@@ -429,7 +429,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="soPend" checked> Só pendentes</label></div>
       <table><thead><tr><th>Data</th><th>Banco</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
       <tbody id="listaExtrato"></tbody></table>
-      <p class="hint">Conciliar liga o lançamento do extrato a uma conta (saída) ou comissão (entrada) de mesmo valor e a marca como paga/recebida. Sem par? Use “Criar lançamento”.</p>
+      <p class="hint">Conciliar liga o lançamento do extrato a uma conta (saída) ou entrada de mesmo valor e a marca como paga/recebida. Sem par? Use “Criar lançamento”.</p>
     </div>
   </section>
 
@@ -538,13 +538,14 @@ const CORES_CAT = ["#2563eb", "#f97316", "#0891b2", "#7c3aed", "#dc2626", "#16a3
 const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Internet e telefone": "📶", "Cartão de crédito": "💳", "Alimentação": "🍽️",
   "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
 const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em números", fluxo: "📉 Fluxo do mês", meses: "📊 Entradas x saídas (6 meses)",
-  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Comissões por plataforma", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias" };
+  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Entradas por fonte", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias" };
 const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
 let nomeWindows = ""; // sem nome nas Preferências, a saudação usa o usuário do Windows
 desk?.usuario().then(n => { nomeWindows = n ? n[0].toUpperCase() + n.slice(1) : ""; $("fCfg").nome.placeholder = nomeWindows || "Ex.: Maria"; render(); }).catch(() => {});
-const PLATS_PADRAO = [["Shopee", "#ee4d2d", "🛒"], ["Mercado Livre", "#e6b800", "🤝"], ["Natura", "#16a34a", "🌿"], ["Outra", "#64748b", "💼"]];
+const FONTES_NOVAS = [["Salário", "#2563eb", "💼"], ["Férias", "#0891b2", "🏖️"], ["13º salário", "#7c3aed", "🎁"]];
+const PLATS_PADRAO = [["Shopee", "#ee4d2d", "🛒"], ["Mercado Livre", "#e6b800", "🤝"], ["Natura", "#16a34a", "🌿"], ...FONTES_NOVAS, ["Outra", "#64748b", "📥"]];
 // Fontes do Google Fonts (pacotes @fontsource-variable, só o conjunto latino), em fonts/<arquivo>.woff2
 const FONTES = { "Manrope": "manrope", "Inter": "inter", "Montserrat": "montserrat", "Raleway": "raleway", "Nunito Sans": "nunito-sans",
   "Plus Jakarta Sans": "plus-jakarta-sans", "DM Sans": "dm-sans", "Outfit": "outfit", "Urbanist": "urbanist", "Sora": "sora",
@@ -564,10 +565,13 @@ function carregar() {
   }
   const antes = db.plats.length;
   if (!antes) db.plats = PLATS_PADRAO.map(([nome, cor, icone]) => ({ id: uid(), nome, cor, icone }));
+  else if (!db.cfg.fontesV2) FONTES_NOVAS.filter(([n]) => !db.plats.some(x => x.nome === n)) // quem já usava ganha Salário, Férias e 13º uma vez
+    .forEach(([nome, cor, icone]) => { const i = db.plats.findIndex(x => x.nome === "Outra"); db.plats.splice(i < 0 ? db.plats.length : i, 0, { id: uid(), nome, cor, icone }); });
+  if (!db.cfg.fontesV2) { db.cfg.fontesV2 = true; salvar("cfg"); }
   // plataformas digitadas em versões antigas viram plataformas cadastradas
   [...new Set(db.receb.map(r => r.origem))].filter(o => o && !db.plats.some(x => x.nome === o))
     .forEach(nome => db.plats.push({ id: uid(), nome, cor: CORES_CAT[db.plats.length % CORES_CAT.length], icone: "💼" }));
-  if (db.plats.length !== antes) salvar("plats");
+  salvar("plats");
   if (db.cats.some(c => !c.cor || !c.icone)) { // categorias de versões anteriores ganham cor e ícone fixos
     db.cats.forEach((c, i) => { c.cor ||= CORES_CAT[i % CORES_CAT.length]; c.icone ||= ICONES_CAT[c.nome] || "🏷️"; });
     salvar("cats");
@@ -687,7 +691,7 @@ function textoAviso() {
   const atras = db.receb.filter(r => statusReceb(r) === "atrasado"), p = [];
   if (venc.length) p.push(`${venc.length} conta(s) vencida(s): ${fmt(soma(venc))}`);
   if (logo.length) p.push(`${logo.length} vence(m) em até ${db.cfg.alerta} dia(s): ${fmt(soma(logo))}`);
-  if (atras.length) p.push(`${atras.length} comissão(ões) atrasada(s): ${fmt(soma(atras))}`);
+  if (atras.length) p.push(`${atras.length} entrada(s) atrasada(s): ${fmt(soma(atras))}`);
   return p.join("\n");
 }
 function avisarVencimentos() {
@@ -727,7 +731,7 @@ function graficoMeses() {
   const resumo = dados.map(d => `${d.m}: entradas ${fmt(d.e)}, saídas ${fmt(d.s)}`).join("; ");
   return `<svg class="colunas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas por mês. ${esc(resumo)}">${svg}<line x1="${esq}" x2="${W}" y1="${base}" y2="${base}" stroke="var(--muted)"/></svg>`;
 }
-// Linha do saldo acumulado previsto no mês: soma, dia a dia, comissões (+) e contas (−) com data naquele dia
+// Linha do saldo acumulado previsto no mês: soma, dia a dia, entradas (+) e contas (−) com data naquele dia
 function fluxoDiario(m) {
   const [y, mo] = m.split("-").map(Number), n = new Date(y, mo, 0).getDate(), dia = Array(n).fill(0);
   recebDoMes(m).forEach(r => dia[+r.data.slice(8) - 1] += r.valor);
@@ -737,7 +741,7 @@ function fluxoDiario(m) {
 }
 function graficoFluxo(m) {
   const d = fluxoDiario(m);
-  if (d.every(x => !x.v)) return `<div class="vazio">Sem contas nem comissões neste mês.</div>`;
+  if (d.every(x => !x.v)) return `<div class="vazio">Sem contas nem entradas neste mês.</div>`;
   const W = 640, H = 200, esq = 56, topo = 12, base = H - 24;
   const alto = tetoBonito(Math.max(0, ...d.map(x => x.acc))), baixo = Math.min(0, ...d.map(x => x.acc)) < 0 ? -tetoBonito(-Math.min(...d.map(x => x.acc))) : 0;
   const y = v => topo + (alto - v) / (alto - baixo) * (base - topo), passo = (W - esq) / d.length, x = i => esq + passo * i + passo / 2;
@@ -761,7 +765,7 @@ function alertas() {
   const it = [];
   if (venc.length) it.push(`🔴 <span><b>${venc.length} conta(s) vencida(s)</b> — ${fmt(soma(venc))}</span><button class="acao" data-ir="contas">Ver</button>`);
   if (logo.length) it.push(`🟠 <span><b>${logo.length} conta(s) vencem em até ${db.cfg.alerta} dia(s)</b> — ${fmt(soma(logo))}</span><button class="acao" data-ir="contas">Ver</button>`);
-  if (atras.length) it.push(`🟡 <span><b>${atras.length} comissão(ões) atrasada(s)</b> — ${fmt(soma(atras))}</span><button class="acao" data-ir="receb">Ver</button>`);
+  if (atras.length) it.push(`🟡 <span><b>${atras.length} entrada(s) atrasada(s)</b> — ${fmt(soma(atras))}</span><button class="acao" data-ir="receb">Ver</button>`);
   if (pend) it.push(`🔗 <span><b>${pend} lançamento(s) do extrato</b> esperando conciliação</span><button class="acao" data-ir="extrato">Conciliar</button>`);
   metas.forEach(a => it.push(`🎯 <span>Meta da <b>${esc(a.nome)}</b> alcançada: ${fmt(saldoAplic(a))}</span>`));
   return it.length ? it.map(x => `<li>${x}</li>`).join("") : `<li>✅ <span>Tudo em dia! Nenhuma pendência agora.</span></li>`;
@@ -815,7 +819,7 @@ const alvo = conc => (conc.tipo === "conta" ? db.contas : db.receb).find(i => i.
 const campoOk = conc => conc.tipo === "conta" ? "paga" : "recebido";
 
 /* ---------- navegação ---------- */
-const TITULOS = { painel: "Dashboard", relatorio: "Relatório de entradas e saídas", contas: "Contas a pagar", receb: "Comissões a receber",
+const TITULOS = { painel: "Dashboard", relatorio: "Relatório de entradas e saídas", contas: "Contas a pagar", receb: "Entradas a receber",
   bancos: "Contas bancárias", aplic: "Aplicações e caixinhas", pix: "Chaves PIX", extrato: "Conciliação bancária", config: "Configurações" };
 const COM_MES = ["painel", "relatorio", "contas", "receb"];
 let tela = "painel", modoConta = "uma", editando = null, previa = [];
@@ -867,13 +871,13 @@ function renderPainel(m) {
   $("gCategorias").innerHTML = barrasH(agrupar(cm, c => nomeCat(c.catId), c => c.paga).map(([k, p, r]) => [k, p, `Pago: ${fmt(r)}`, corCatNome(k)]), "Nenhuma conta neste mês.");
   const ordem = db.cfg.painelOrdem;
   document.querySelectorAll("[data-bloco]").forEach(el => { el.hidden = db.cfg.painelOcultos.includes(el.dataset.bloco); el.style.order = ordem.indexOf(el.dataset.bloco); });
-  $("gPlataformas").innerHTML = barrasH(agrupar(rm, r => r.origem, r => r.recebido).map(([k, p, r]) => [k, p, `Recebido: ${fmt(r)}`, corPlat(k)]), "Nenhuma comissão neste mês.");
+  $("gPlataformas").innerHTML = barrasH(agrupar(rm, r => r.origem, r => r.recebido).map(([k, p, r]) => [k, p, `Recebido: ${fmt(r)}`, corPlat(k)]), "Nenhuma entrada neste mês.");
   const pc = sai ? pago / sai * 100 : 0, rc = ent ? receb / ent * 100 : 0;
   $("gAndamento").innerHTML = `
     <div>Contas pagas: <b>${cm.filter(c => c.paga).length} de ${cm.length}</b> (${pc.toFixed(0)}%)</div>
     <div class="barra" role="progressbar" aria-label="Contas pagas" aria-valuenow="${pc.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pc}%"></div></div>
-    <div>Comissões recebidas: <b>${rm.filter(r => r.recebido).length} de ${rm.length}</b> (${rc.toFixed(0)}%)</div>
-    <div class="barra" role="progressbar" aria-label="Comissões recebidas" aria-valuenow="${rc.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${rc}%"></div></div>
+    <div>Entradas recebidas: <b>${rm.filter(r => r.recebido).length} de ${rm.length}</b> (${rc.toFixed(0)}%)</div>
+    <div class="barra" role="progressbar" aria-label="Entradas recebidas" aria-valuenow="${rc.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${rc}%"></div></div>
     <p class="hint">Falta pagar ${fmt(round2(sai - pago))} · falta receber ${fmt(round2(ent - receb))}</p>`;
   const prox = [
     ...db.contas.filter(c => !c.paga).map(c => ({ d: c.venc, t: c.desc, v: -c.valor, s: statusConta(c) })),
@@ -886,7 +890,7 @@ function renderPainel(m) {
 function lancamentosMes(m) {
   return [
     ...contasDoMes(m).map(c => ({ data: c.venc, tipo: "Saída", desc: c.desc, grupo: nomeCat(c.catId), banco: nomeBanco(c.bancoId), valor: -c.valor, sit: statusConta(c) })),
-    ...recebDoMes(m).map(r => ({ data: r.data, tipo: "Entrada", desc: r.desc || "Comissão", grupo: r.origem, banco: nomeBanco(r.bancoId), valor: r.valor, sit: statusReceb(r) }))
+    ...recebDoMes(m).map(r => ({ data: r.data, tipo: "Entrada", desc: r.desc || r.origem, grupo: r.origem, banco: nomeBanco(r.bancoId), valor: r.valor, sit: statusReceb(r) }))
   ].sort((a, b) => a.data.localeCompare(b.data) || a.tipo.localeCompare(b.tipo));
 }
 function renderRelatorio(m) {
@@ -956,10 +960,10 @@ function renderReceb(m) {
   $("listaReceb").innerHTML = rm.length ? rm.map(r => `<tr>
     <td>${chipPlat(r.origem)}</td><td>${esc(r.desc)}</td><td>${dataBR(r.data)}</td><td>${esc(nomeBanco(r.bancoId))}</td>
     <td class="num">${fmt(r.valor)}</td><td>${tag(statusReceb(r))}</td>
-    <td class="acoes">${btn("receber", r.id, r.recebido ? "↩️ Desfazer" : "✅ Recebi")}${btn("editarReceb", r.id, "✏️", `aria-label="Editar comissão"`)}${btn("excluirReceb", r.id, "🗑", `aria-label="Excluir comissão"`)}</td></tr>`).join("")
-    : vazio(7, "Nenhuma comissão prevista neste mês.");
-  $("listaPlats").innerHTML = db.plats.map(p => `<tr><td class="cat-ed"><input type="color" data-cor="${p.id}" value="${esc(p.cor)}" aria-label="Cor da plataforma ${esc(p.nome)}"><input data-icone="${p.id}" value="${esc(p.icone)}" maxlength="4" aria-label="Ícone da plataforma ${esc(p.nome)}"><input data-plat="${p.id}" value="${esc(p.nome)}" maxlength="40" aria-label="Nome da plataforma"></td>
-    <td class="num">${db.receb.filter(r => r.origem === p.nome).length}</td><td class="acoes">${btn("excluirPlat", p.id, "🗑", `aria-label="Excluir plataforma ${esc(p.nome)}"`)}</td></tr>`).join("");
+    <td class="acoes">${btn("receber", r.id, r.recebido ? "↩️ Desfazer" : "✅ Recebi")}${btn("editarReceb", r.id, "✏️", `aria-label="Editar entrada"`)}${btn("excluirReceb", r.id, "🗑", `aria-label="Excluir entrada"`)}</td></tr>`).join("")
+    : vazio(7, "Nenhuma entrada prevista neste mês.");
+  $("listaPlats").innerHTML = db.plats.map(p => `<tr><td class="cat-ed"><input type="color" data-cor="${p.id}" value="${esc(p.cor)}" aria-label="Cor da fonte ${esc(p.nome)}"><input data-icone="${p.id}" value="${esc(p.icone)}" maxlength="4" aria-label="Ícone da fonte ${esc(p.nome)}"><input data-plat="${p.id}" value="${esc(p.nome)}" maxlength="40" aria-label="Nome da fonte"></td>
+    <td class="num">${db.receb.filter(r => r.origem === p.nome).length}</td><td class="acoes">${btn("excluirPlat", p.id, "🗑", `aria-label="Excluir fonte ${esc(p.nome)}"`)}</td></tr>`).join("");
   if (!editando) { const v = $("selPlat").value; $("selPlat").innerHTML = db.plats.map(p => `<option value="${esc(p.nome)}">${esc(p.icone)} ${esc(p.nome)}</option>`).join(""); if (v) $("selPlat").value = v; }
 }
 
@@ -1000,7 +1004,7 @@ function renderExtrato() {
     let sit, acoes;
     if (l.conc) {
       const i = alvo(l.conc);
-      sit = `${tag("conciliado")} <small>${l.conc.tipo === "conta" ? "Conta" : "Comissão"}: ${esc(i ? (i.desc || i.origem) : "?")}</small>`;
+      sit = `${tag("conciliado")} <small>${l.conc.tipo === "conta" ? "Conta" : "Entrada"}: ${esc(i ? (i.desc || i.origem) : "?")}</small>`;
       acoes = btn("desconciliar", l.id, "Desfazer");
     } else {
       const cand = candidatos(l);
@@ -1056,14 +1060,14 @@ function iniciarEdicao(tipo, id) {
   } else {
     const r = db.receb.find(x => x.id === id), f = $("fReceb");
     f.origem.value = r.origem; f.desc.value = r.desc || ""; f.valor.value = r.valor; f.data.value = r.data; f.bancoId.value = r.bancoId || "";
-    $("btReceb").textContent = "Salvar alteração"; $("cancReceb").hidden = false; $("tituloReceb").textContent = "Editar comissão"; f.valor.focus();
+    $("btReceb").textContent = "Salvar alteração"; $("cancReceb").hidden = false; $("tituloReceb").textContent = "Editar entrada"; f.valor.focus();
   }
   scrollTo({ top: 0, behavior: "smooth" });
 }
 function fimEdicao() {
   editando = null;
   $("btConta").textContent = "Adicionar"; $("cancConta").hidden = true;
-  $("btReceb").textContent = "Adicionar"; $("cancReceb").hidden = true; $("tituloReceb").textContent = "Nova comissão a receber";
+  $("btReceb").textContent = "Adicionar"; $("cancReceb").hidden = true; $("tituloReceb").textContent = "Nova entrada a receber";
 }
 
 aoEnviar("fConta", d => {
@@ -1115,14 +1119,14 @@ $("cancReceb").addEventListener("click", () => { fimEdicao(); $("fReceb").reset(
 
 aoEnviar("fReceb", d => {
   const dados = { origem: d.origem, desc: d.desc.trim(), valor: round2(+d.valor), data: d.data, bancoId: d.bancoId || null };
-  if (editando?.tipo === "receb") { Object.assign(db.receb.find(r => r.id === editando.id), dados); toast("✏️ Comissão atualizada"); fimEdicao(); }
-  else { db.receb.push({ id: uid(), ...dados, recebido: false }); toast("✅ Comissão adicionada"); }
+  if (editando?.tipo === "receb") { Object.assign(db.receb.find(r => r.id === editando.id), dados); toast("✏️ Entrada atualizada"); fimEdicao(); }
+  else { db.receb.push({ id: uid(), ...dados, recebido: false }); toast("✅ Entrada adicionada"); }
   salvar("receb"); $("mes").value = d.data.slice(0, 7);
 });
 aoEnviar("fPlatNova", d => {
   const nome = d.nome.trim();
-  if (db.plats.some(p => p.nome.toLowerCase() === nome.toLowerCase())) { alert("Já existe uma plataforma com esse nome."); return false; }
-  db.plats.push({ id: uid(), nome, cor: CORES_CAT[db.plats.length % CORES_CAT.length], icone: "🛍️" }); salvar("plats"); toast("🛍️ Plataforma adicionada");
+  if (db.plats.some(p => p.nome.toLowerCase() === nome.toLowerCase())) { alert("Já existe uma fonte com esse nome."); return false; }
+  db.plats.push({ id: uid(), nome, cor: CORES_CAT[db.plats.length % CORES_CAT.length], icone: "🛍️" }); salvar("plats"); toast("🛍️ Fonte adicionada");
 });
 $("listaPlats").addEventListener("change", e => {
   const { cor, icone, plat } = e.target.dataset;
@@ -1130,9 +1134,9 @@ $("listaPlats").addEventListener("change", e => {
   if (icone) { achar("plats", icone).icone = e.target.value.trim() || "🛍️"; salvar("plats"); render(); return; }
   if (!plat) return;
   const x = achar("plats", plat), novo = e.target.value.trim();
-  if (!novo || db.plats.some(p => p !== x && p.nome.toLowerCase() === novo.toLowerCase())) { if (novo) alert("Já existe uma plataforma com esse nome."); render(); return; }
+  if (!novo || db.plats.some(p => p !== x && p.nome.toLowerCase() === novo.toLowerCase())) { if (novo) alert("Já existe uma fonte com esse nome."); render(); return; }
   db.receb.forEach(r => { if (r.origem === x.nome) r.origem = novo; }); // comissões guardam o nome da plataforma
-  x.nome = novo; salvar("plats", "receb"); render(); toast("🛍️ Plataforma renomeada");
+  x.nome = novo; salvar("plats", "receb"); render(); toast("🛍️ Fonte renomeada");
 });
 aoEnviar("fCatNova", d => {
   const nome = d.nome.trim();
@@ -1259,16 +1263,16 @@ function mover(id, sinal) {
 }
 const ACOES = {
   pagar: id => { const c = achar("contas", id); c.paga = !c.paga; salvar("contas"); toast(c.paga ? "✅ Conta paga" : "↩️ Pagamento desfeito"); },
-  receber: id => { const r = achar("receb", id); r.recebido = !r.recebido; salvar("receb"); toast(r.recebido ? "✅ Comissão recebida" : "↩️ Recebimento desfeito"); },
+  receber: id => { const r = achar("receb", id); r.recebido = !r.recebido; salvar("receb"); toast(r.recebido ? "✅ Entrada recebida" : "↩️ Recebimento desfeito"); },
   editarConta: id => iniciarEdicao("conta", id),
   editarReceb: id => iniciarEdicao("receb", id),
   excluirConta: id => { if (!confirm("Excluir esta conta?")) return; remover("contas", id); soltarExtrato(id); salvar("contas"); },
-  excluirReceb: id => { if (!confirm("Excluir esta comissão?")) return; remover("receb", id); soltarExtrato(id); salvar("receb"); },
+  excluirReceb: id => { if (!confirm("Excluir esta entrada?")) return; remover("receb", id); soltarExtrato(id); salvar("receb"); },
   excluirPlat: id => {
     const x = achar("plats", id), n = db.receb.filter(r => r.origem === x.nome).length;
-    if (n) { alert(`${n} comissão(ões) usam “${x.nome}”. Mude a plataforma delas antes de excluir.`); return; }
-    if (db.plats.length === 1) { alert("Mantenha pelo menos uma plataforma."); return; }
-    if (!confirm(`Excluir a plataforma “${x.nome}”?`)) return;
+    if (n) { alert(`${n} entrada(s) usam “${x.nome}”. Mude a flataforma delas antes de excluir.`); return; }
+    if (db.plats.length === 1) { alert("Mantenha pelo menos uma fonte de entrada."); return; }
+    if (!confirm(`Excluir a fonte “${x.nome}”?`)) return;
     remover("plats", id); salvar("plats");
   },
   excluirCat: id => {
@@ -1356,7 +1360,7 @@ $("mesHoje").addEventListener("click", () => { $("mes").value = hoje().slice(0, 
 $("btImprimir").addEventListener("click", () => window.print());
 $("btCsv").addEventListener("click", () => {
   const cel = v => `"${String(v).replace(/"/g, '""')}"`;
-  const linhas = [["Data", "Tipo", "Descrição", "Categoria/Plataforma", "Banco", "Valor", "Situação"],
+  const linhas = [["Data", "Tipo", "Descrição", "Categoria/Fonte", "Banco", "Valor", "Situação"],
     ...lancamentosMes(mesAtual()).map(x => [dataBR(x.data), x.tipo, x.desc, x.grupo, x.banco, x.valor.toFixed(2).replace(".", ","), ROTULO[x.sit]])];
   baixar(`relatorio-${mesAtual()}.csv`, "﻿" + linhas.map(l => l.map(cel).join(";")).join("\r\n"), "text/csv"); // BOM: Excel abre com acentos certos
 });
