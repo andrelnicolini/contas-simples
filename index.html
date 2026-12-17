@@ -128,6 +128,19 @@ input[type=range] { width: 100%; padding: 0; }
 .alertas li .acao { margin-left: auto; padding: 4px 10px; }
 svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; }
 
+.graficos > [data-bloco] { margin-bottom: 18px; }
+.graficos .alertas { padding: 10px; }
+.chip .ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.cat-ed { display: flex; gap: 6px; align-items: center; }
+.cat-ed input[type=color] { width: 34px; height: 30px; padding: 2px; flex: none; }
+.cat-ed input[data-icone] { width: 3.2em; text-align: center; flex: none; }
+.blocos li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.blocos li label { flex: 1; display: flex; gap: 8px; align-items: center; color: var(--text); }
+.blocos li button { padding: 2px 10px; }
+/* modo discreto: borra valores em reais; passar o mouse por cima mostra */
+:root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento, svg.colunas text, #totPrevia, #infoBackup) { filter: blur(7px); transition: filter .15s; }
+:root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento):hover { filter: none; }
+:root[data-discreto="1"] #tip { display: none; }
 label.marcar { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: .9rem; }
 html:not(.desktop) .so-desktop { display: none !important; }
 
@@ -166,6 +179,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
 <main>
   <div class="topo">
     <div><h1 id="titulo"></h1><div class="sub" id="subtitulo"></div></div>
+    <button id="btDiscreto" class="nao-imprimir" aria-pressed="false" title="Esconder os valores da tela (Ctrl+D)">👁️ Ocultar valores</button>
     <div class="mesnav" id="boxMes">
       <button id="mesAnt" aria-label="Mês anterior">◀</button>
       <input id="mes" type="month" aria-label="Mês">
@@ -178,25 +192,25 @@ html:not(.desktop) .so-desktop { display: none !important; }
   <section data-view="painel">
     <div class="panel">
       <div class="saudacao"><div><b id="ola"></b><div class="sub" id="hojeTxt"></div></div>
-        <div class="botoes nao-imprimir"><button class="primary" data-ir="contas">➕ Nova conta</button><button data-ir="receb">💰 Nova comissão</button><button data-ir="relatorio">📑 Relatório</button></div></div>
-      <ul class="alertas" id="alertas"></ul>
+        <div class="botoes nao-imprimir"><button class="primary" data-ir="contas">➕ Nova conta</button><button data-ir="receb">💰 Nova comissão</button><button data-ir="relatorio">📑 Relatório</button><button data-ir="config" title="Escolher e ordenar os blocos do dashboard">🧩 Personalizar</button></div></div>
     </div>
-    <div class="cards" id="cardsPainel"></div>
     <div class="graficos">
-      <div class="panel largo">
+      <div class="largo" data-bloco="alertas"><ul class="alertas panel" id="alertas"></ul></div>
+      <div class="largo" data-bloco="cards"><div class="cards" id="cardsPainel"></div></div>
+      <div class="panel largo" data-bloco="fluxo">
         <h2>Fluxo do mês — saldo acumulado previsto (entradas − saídas, dia a dia)</h2>
         <div id="gFluxo"></div>
       </div>
-      <div class="panel largo">
+      <div class="panel largo" data-bloco="meses">
         <h2>Entradas x saídas — últimos 6 meses</h2>
         <div class="legenda"><span><i style="background:var(--s1)"></i>Entradas (comissões)</span><span><i style="background:var(--s2)"></i>Saídas (contas)</span></div>
         <div id="gMeses"></div>
       </div>
-      <div class="panel"><h2>Saídas do mês por categoria</h2><div id="gCategorias"></div></div>
-      <div class="panel"><h2>Comissões do mês por plataforma</h2><div id="gPlataformas"></div></div>
-      <div class="panel"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
-      <div class="panel"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
-      <div class="panel"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
+      <div class="panel" data-bloco="categorias"><h2>Saídas do mês por categoria</h2><div id="gCategorias"></div></div>
+      <div class="panel" data-bloco="plataformas"><h2>Comissões do mês por plataforma</h2><div id="gPlataformas"></div></div>
+      <div class="panel" data-bloco="maiores"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
+      <div class="panel" data-bloco="andamento"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
+      <div class="panel" data-bloco="proximos"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
     </div>
   </section>
 
@@ -277,7 +291,8 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <input name="nome" required maxlength="40" placeholder="Nova categoria" aria-label="Nome da nova categoria">
         <button class="primary">Adicionar categoria</button>
       </form>
-      <table><thead><tr><th>Nome (clique para renomear)</th><th class="num">Contas</th><th></th></tr></thead><tbody id="listaCats"></tbody></table>
+      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th class="num">Contas</th><th></th></tr></thead><tbody id="listaCats"></tbody></table>
+      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto).</p>
     </details>
   </section>
 
@@ -402,6 +417,12 @@ html:not(.desktop) .so-desktop { display: none !important; }
       <p class="hint">16 fontes sans-serif do Google Fonts, embutidas no app (funcionam sem internet). Chaves PIX ficam sempre como foram digitadas.</p>
     </div>
     <div class="panel">
+      <h2>🧩 Dashboard</h2>
+      <p class="hint" style="margin-top:0">Marque o que aparece no dashboard e use ▲ ▼ para mudar a ordem.</p>
+      <ul class="blocos" id="listaBlocos" style="list-style:none;padding:0;margin:0"></ul>
+      <div class="botoes" style="margin-top:10px"><button type="button" id="btPadraoPainel">Restaurar dashboard padrão</button></div>
+    </div>
+    <div class="panel">
       <h2>🔔 Preferências</h2>
       <form class="grade" id="fCfg">
         <label>Avisar “vence logo” com quantos dias <input name="alerta" type="number" min="0" max="60" required></label>
@@ -465,7 +486,12 @@ const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: 
   pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", fixas: "contas-simples:fixas", cfg: "contas-simples:cfg" };
 const CATS_PADRAO = ["Moradia", "Energia", "Água", "Internet e telefone", "Cartão de crédito", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Impostos", "Outros"];
 const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", tamanho: 15, linha: 1.45, maiusculas: true };
-const CFG_PADRAO = { alerta: 3, janela: 10, notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
+const CORES_CAT = ["#2563eb", "#f97316", "#0891b2", "#7c3aed", "#dc2626", "#16a34a", "#ca8a04", "#db2777", "#4f46e5", "#0d9488", "#9333ea", "#64748b"];
+const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Internet e telefone": "📶", "Cartão de crédito": "💳", "Alimentação": "🍽️",
+  "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
+const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em números", fluxo: "📉 Fluxo do mês", meses: "📊 Entradas x saídas (6 meses)",
+  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Comissões por plataforma", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias" };
+const CFG_PADRAO = { alerta: 3, janela: 10, discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
 const PLATAFORMAS = ["Shopee", "Mercado Livre", "Natura", "Outra"];
@@ -485,6 +511,12 @@ function carregar() {
     else if (n === "cats" && v === null) { db.cats = CATS_PADRAO.map(nome => ({ id: uid(), nome })); salvar("cats"); } // salva já, senão os ids mudam a cada abertura
     else db[n] = Array.isArray(v) ? v : [];
   }
+  if (db.cats.some(c => !c.cor || !c.icone)) { // categorias de versões anteriores ganham cor e ícone fixos
+    db.cats.forEach((c, i) => { c.cor ||= CORES_CAT[i % CORES_CAT.length]; c.icone ||= ICONES_CAT[c.nome] || "🏷️"; });
+    salvar("cats");
+  }
+  // blocos novos de versões futuras entram no fim da ordem salva
+  db.cfg.painelOrdem = [...db.cfg.painelOrdem.filter(k => BLOCOS[k]), ...Object.keys(BLOCOS).filter(k => !db.cfg.painelOrdem.includes(k))];
 }
 function salvar(...nomes) {
   try { nomes.forEach(n => localStorage.setItem(KEYS[n], JSON.stringify(db[n]))); }
@@ -508,6 +540,9 @@ function aplicarVisual() {
   s.setProperty("--on-accent", corTexto(c.destaque));
   s.setProperty("--tam", c.tamanho + "px");
   s.setProperty("--linha", c.linha);
+  document.documentElement.dataset.discreto = c.discreto ? "1" : "0";
+  const bd = document.getElementById("btDiscreto");
+  bd.textContent = c.discreto ? "🙈 Mostrar valores" : "👁️ Ocultar valores"; bd.setAttribute("aria-pressed", c.discreto);
 }
 aplicarVisual();
 
@@ -524,6 +559,11 @@ const tag = s => `<span class="tag ${s}">${ROTULO[s]}</span>`;
 const saldoAplic = a => soma(a.movs);
 const nomeBanco = id => db.bancos.find(b => b.id === id)?.nome || "—";
 const nomeCat = id => db.cats.find(c => c.id === id)?.nome || "Sem categoria";
+const corCatNome = nome => db.cats.find(c => c.nome === nome)?.cor || "var(--muted)";
+function chipCat(id) {
+  const c = db.cats.find(x => x.id === id);
+  return c ? `<span class="chip" style="border-color:${esc(c.cor)}"><i class="ponto" style="background:${esc(c.cor)}"></i>${esc(c.icone)} ${esc(c.nome)}</span>` : `<span class="chip">Sem categoria</span>`;
+}
 function saldoBanco(b) {
   return round2(b.saldoInicial
     + soma(db.receb.filter(r => r.recebido && r.bancoId === b.id))
@@ -659,8 +699,8 @@ function alertas() {
 function barrasH(itens, vazioTxt) {
   if (!itens.length) return `<div class="vazio">${vazioTxt}</div>`;
   const max = Math.max(...itens.map(i => i[1]));
-  return itens.map(([rot, v, det]) => `<div class="hb" data-tip="${esc(`${rot}\n${fmt(v)}${det ? "\n" + det : ""}`)}">
-    <span class="hb-rot">${esc(rot)}</span><div class="hb-trilho"><div class="hb-barra" style="width:${max ? v / max * 100 : 0}%"></div></div><span class="hb-val">${fmt(v)}</span></div>`).join("");
+  return itens.map(([rot, v, det, cor]) => `<div class="hb" data-tip="${esc(`${rot}\n${fmt(v)}${det ? "\n" + det : ""}`)}">
+    <span class="hb-rot">${esc(rot)}</span><div class="hb-trilho"><div class="hb-barra" style="width:${max ? v / max * 100 : 0}%${cor ? ";background:" + esc(cor) : ""}"></div></div><span class="hb-val">${fmt(v)}</span></div>`).join("");
 }
 
 /* ---------- extrato: leitura de arquivos ---------- */
@@ -753,7 +793,9 @@ function renderPainel(m) {
   $("gMaiores").innerHTML = barrasH(cm.slice().sort((a, b) => b.valor - a.valor).slice(0, 5)
     .map(c => [c.desc, c.valor, `${nomeCat(c.catId)} · vence ${dataBR(c.venc)}`]), "Nenhuma conta neste mês.");
   $("gMeses").innerHTML = graficoMeses();
-  $("gCategorias").innerHTML = barrasH(agrupar(cm, c => nomeCat(c.catId), c => c.paga).map(([k, p, r]) => [k, p, `Pago: ${fmt(r)}`]), "Nenhuma conta neste mês.");
+  $("gCategorias").innerHTML = barrasH(agrupar(cm, c => nomeCat(c.catId), c => c.paga).map(([k, p, r]) => [k, p, `Pago: ${fmt(r)}`, corCatNome(k)]), "Nenhuma conta neste mês.");
+  const ordem = db.cfg.painelOrdem;
+  document.querySelectorAll("[data-bloco]").forEach(el => { el.hidden = db.cfg.painelOcultos.includes(el.dataset.bloco); el.style.order = ordem.indexOf(el.dataset.bloco); });
   $("gPlataformas").innerHTML = barrasH(agrupar(rm, r => r.origem, r => r.recebido).map(([k, p, r]) => [k, p, `Recebido: ${fmt(r)}`]), "Nenhuma comissão neste mês.");
   const pc = sai ? pago / sai * 100 : 0, rc = ent ? receb / ent * 100 : 0;
   $("gAndamento").innerHTML = `
@@ -804,7 +846,7 @@ function renderContas(m) {
   $("fConta").hidden = modoConta !== "uma"; $("boxLote").hidden = modoConta !== "lote";
   $("boxFixa").hidden = editando?.tipo === "conta";
   $("dicaFixa").hidden = modoConta !== "uma" || !$("fConta").fixa.checked;
-  $("listaFixas").innerHTML = db.fixas.length ? db.fixas.map(f => `<tr><td>🔁 ${esc(f.desc)}</td><td>${f.dia}</td><td>${esc(nomeCat(f.catId))}</td>
+  $("listaFixas").innerHTML = db.fixas.length ? db.fixas.map(f => `<tr><td>🔁 ${esc(f.desc)}</td><td>${f.dia}</td><td>${chipCat(f.catId)}</td>
     <td class="num">${fmt(f.valor)}</td><td>${f.ativo ? "Ativa" : "Encerrada"}</td>
     <td class="acoes">${f.ativo ? btn("encerrarFixa", f.id, "⏹ Encerrar") : btn("reativarFixa", f.id, "▶ Reativar")}${btn("excluirFixa", f.id, "🗑", `aria-label="Excluir conta fixa ${esc(f.desc)}"`)}</td></tr>`).join("")
     : vazio(6, "Nenhuma conta fixa ainda.");
@@ -813,7 +855,7 @@ function renderContas(m) {
     && (fc === "*" || (c.catId || "-") === fc)
     && (!fs || (fs === "aberta" ? !c.paga && statusConta(c) !== "vencida" : statusConta(c) === fs)));
   $("listaContas").innerHTML = lista.length ? lista.map(c => { const s = statusConta(c); return `<tr>
-    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td><span class="chip">${esc(nomeCat(c.catId))}</span></td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
+    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td>${chipCat(c.catId)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
     <td class="num">${fmt(c.valor)}</td><td>${tag(s)}</td>
     <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`; }).join("")
     : vazio(7, cm.length ? "Nenhuma conta com esses filtros." : "Nenhuma conta neste mês. Cadastre acima ou use ◀ ▶ para ver outros meses.");
@@ -826,7 +868,7 @@ function renderContas(m) {
     <td class="acoes">${btn("tirarPrevia", i, "✕", `aria-label="Tirar parcela ${i + 1}"`)}</td></tr>`).join("");
   totalPrevia();
   // categorias
-  $("listaCats").innerHTML = db.cats.length ? db.cats.map(c => `<tr><td><input data-cat="${c.id}" value="${esc(c.nome)}" maxlength="40" aria-label="Nome da categoria"></td>
+  $("listaCats").innerHTML = db.cats.length ? db.cats.map(c => `<tr><td class="cat-ed"><input type="color" data-cor="${c.id}" value="${esc(c.cor)}" aria-label="Cor da categoria ${esc(c.nome)}"><input data-icone="${c.id}" value="${esc(c.icone)}" maxlength="4" aria-label="Ícone da categoria ${esc(c.nome)}"><input data-cat="${c.id}" value="${esc(c.nome)}" maxlength="40" aria-label="Nome da categoria"></td>
     <td class="num">${db.contas.filter(x => x.catId === c.id).length}</td><td class="acoes">${btn("excluirCat", c.id, "🗑", `aria-label="Excluir categoria ${esc(c.nome)}"`)}</td></tr>`).join("")
     : vazio(3, "Nenhuma categoria. Adicione acima.");
 }
@@ -904,6 +946,8 @@ function renderConfig() {
     + `<input type="color" name="destaque" value="${c.destaque}" aria-label="Outra cor de destaque">`;
   $("fCfg").alerta.value = c.alerta; $("fCfg").janela.value = c.janela;
   $("chkNotificar").checked = c.notificar;
+  $("listaBlocos").innerHTML = c.painelOrdem.map((k, i, o) => `<li><label><input type="checkbox" data-ver="${k}" ${c.painelOcultos.includes(k) ? "" : "checked"}> ${BLOCOS[k]}</label>
+    <button type="button" data-bloco="${k}" data-mover="-1" ${i ? "" : "disabled"} aria-label="Subir ${BLOCOS[k]}">▲</button><button type="button" data-bloco="${k}" data-mover="1" ${i < o.length - 1 ? "" : "disabled"} aria-label="Descer ${BLOCOS[k]}">▼</button></li>`).join("");
   const ub = c.ultimoBackup;
   $("infoBackup").innerHTML = ub ? `Último: ${new Date(ub.quando).toLocaleString("pt-BR")} · pasta: <code>${esc(ub.pasta)}</code>` : "Nenhum backup automático feito ainda.";
 }
@@ -993,9 +1037,12 @@ aoEnviar("fReceb", d => {
 aoEnviar("fCatNova", d => {
   const nome = d.nome.trim();
   if (db.cats.some(c => c.nome.toLowerCase() === nome.toLowerCase())) { alert("Já existe uma categoria com esse nome."); return false; }
-  db.cats.push({ id: uid(), nome }); salvar("cats"); toast("🏷️ Categoria adicionada");
+  db.cats.push({ id: uid(), nome, cor: CORES_CAT[db.cats.length % CORES_CAT.length], icone: "🏷️" }); salvar("cats"); toast("🏷️ Categoria adicionada");
 });
 $("listaCats").addEventListener("change", e => {
+  const { cor, icone } = e.target.dataset;
+  if (cor && /^#[0-9a-f]{6}$/i.test(e.target.value)) { achar("cats", cor).cor = e.target.value; salvar("cats"); render(); return; }
+  if (icone) { achar("cats", icone).icone = e.target.value.trim() || "🏷️"; salvar("cats"); render(); return; }
   const id = e.target.dataset.cat; if (!id) return;
   const nome = e.target.value.trim();
   if (!nome) { render(); return; }
@@ -1041,6 +1088,21 @@ $("swatches").addEventListener("click", e => {
   const cor = e.target.dataset.cor; if (!cor) return;
   db.cfg.destaque = cor; aplicarVisual(); salvar("cfg"); renderConfig();
 });
+$("btDiscreto").addEventListener("click", () => { db.cfg.discreto = !db.cfg.discreto; salvar("cfg"); aplicarVisual(); });
+document.addEventListener("keydown", e => { if (e.ctrlKey && e.key.toLowerCase() === "d") { e.preventDefault(); $("btDiscreto").click(); } });
+$("listaBlocos").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mover]"); if (!b) return;
+  const o = [...db.cfg.painelOrdem], i = o.indexOf(b.dataset.bloco), j = i + +b.dataset.mover;
+  if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]]; db.cfg.painelOrdem = o; salvar("cfg"); render();
+  $("listaBlocos").querySelector(`[data-bloco="${b.dataset.bloco}"][data-mover="${b.dataset.mover}"]`)?.focus();
+});
+$("listaBlocos").addEventListener("change", e => {
+  const k = e.target.dataset.ver; if (!k) return;
+  db.cfg.painelOcultos = e.target.checked ? db.cfg.painelOcultos.filter(x => x !== k) : [...db.cfg.painelOcultos, k];
+  salvar("cfg"); render();
+});
+$("btPadraoPainel").addEventListener("click", () => { db.cfg.painelOrdem = Object.keys(BLOCOS); db.cfg.painelOcultos = []; salvar("cfg"); render(); toast("🧩 Dashboard padrão restaurado"); });
 $("btPadraoVisual").addEventListener("click", () => { Object.assign(db.cfg, VISUAL_PADRAO); aplicarVisual(); salvar("cfg"); renderConfig(); toast("🎨 Aparência padrão restaurada"); });
 
 $("fImport").addEventListener("submit", async e => {
@@ -1192,7 +1254,7 @@ $("arqBackup").addEventListener("change", async e => {
   if (!confirm("Restaurar este backup? Os dados atuais serão substituídos.")) { e.target.value = ""; return; }
   if (desk && !(await backupAuto()) && !confirm("Não consegui guardar uma cópia dos dados atuais antes. Restaurar mesmo assim?")) { e.target.value = ""; return; }
   Object.keys(KEYS).forEach(n => { db[n] = n === "cfg" ? { ...CFG_PADRAO, ...(d.cfg || {}) } : (d[n] || (n === "cats" ? db.cats : [])); });
-  salvar(...Object.keys(KEYS)); e.target.value = ""; aplicarVisual(); render(); toast("💾 Backup restaurado");
+  salvar(...Object.keys(KEYS)); carregar(); e.target.value = ""; aplicarVisual(); render(); toast("💾 Backup restaurado"); // carregar() completa dados de versões antigas
 });
 $("btApagar").addEventListener("click", async () => {
   if (!confirm("Apagar TODOS os dados deste computador?" + (desk ? " Uma cópia será guardada na pasta de backups." : " Isso não pode ser desfeito. Exporte um backup antes."))) return;
