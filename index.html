@@ -151,6 +151,10 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
 :root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento, svg.colunas text, #totPrevia, #infoBackup) { filter: blur(7px); transition: filter .15s; }
 :root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento):hover { filter: none; }
 :root[data-discreto="1"] #tip { display: none; }
+/* transição ao trocar de tela */
+@keyframes entrarTela { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main > section[data-view]:not([hidden]) { animation: entrarTela .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { main > section[data-view]:not([hidden]) { animation: none; } }
 label.marcar { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: .9rem; }
 html:not(.desktop) .so-desktop { display: none !important; }
 
@@ -382,14 +386,20 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <label>Tipo <select name="tipo"><option>CPF</option><option>CNPJ</option><option>E-mail</option><option>Telefone</option><option>Aleatória</option></select></label>
         <label>Chave <input name="chave" required maxlength="80"></label>
         <label>Banco <input name="banco" maxlength="40"></label>
-        <label>Uso <select name="dono"><option value="minha">Minha chave</option><option value="favorecido">De terceiros</option></select></label>
+        <label>Esta chave é <select name="dono"><option value="minha">Minha chave</option><option value="favorecido">De terceiros</option></select></label>
         <button class="primary">Adicionar</button>
       </form>
       <p class="hint">Cadastro só para controle: o app não faz pagamentos.</p>
     </div>
     <div class="panel">
-      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Chave</th><th>Banco</th><th>Uso</th><th></th></tr></thead>
-      <tbody id="listaPix"></tbody></table>
+      <h2>🙋 Minhas chaves</h2>
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Chave</th><th>Banco</th><th></th></tr></thead>
+      <tbody id="listaPixMinhas"></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>👥 Chaves de terceiros</h2>
+      <table><thead><tr><th>Favorecido</th><th>Tipo</th><th>Chave</th><th>Banco</th><th></th></tr></thead>
+      <tbody id="listaPixTerceiros"></tbody></table>
     </div>
   </section>
 
@@ -952,10 +962,12 @@ function renderAplic() {
 }
 
 function renderPix() {
-  $("listaPix").innerHTML = db.pix.length ? db.pix.map(p => `<tr><td>${esc(p.nome)}</td><td>${esc(p.tipo)}</td><td><code>${esc(p.chave)}</code></td>
-    <td>${esc(p.banco)}</td><td>${p.dono === "minha" ? "Minha" : "Terceiros"}</td>
+  const linhas = (lista, txtVazio) => lista.length ? lista.map(p => `<tr><td>${esc(p.nome)}</td><td>${esc(p.tipo)}</td><td><code>${esc(p.chave)}</code></td>
+    <td>${esc(p.banco)}</td>
     <td class="acoes">${btn("copiar", p.id, "📋 Copiar")}${btn("excluirPix", p.id, "🗑", `aria-label="Excluir chave de ${esc(p.nome)}"`)}</td></tr>`).join("")
-    : vazio(6, "Nenhuma chave PIX cadastrada.");
+    : vazio(5, txtVazio);
+  $("listaPixMinhas").innerHTML = linhas(db.pix.filter(p => p.dono === "minha"), "Nenhuma chave sua cadastrada.");
+  $("listaPixTerceiros").innerHTML = linhas(db.pix.filter(p => p.dono !== "minha"), "Nenhuma chave de terceiros cadastrada.");
 }
 
 function renderExtrato() {
