@@ -156,7 +156,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
 
 [hidden] { display: none !important; }
 @media (max-width: 800px) {
-  body { grid-template-columns: 1fr; }
+  body, :root[data-menu-curto="1"] body { grid-template-columns: 1fr; }
   nav { height: auto; position: static; display: flex; overflow-x: auto; gap: 4px; }
   nav .marca, nav .grupo, nav .recolher { display: none; }
   nav .gm { display: contents; }
@@ -428,7 +428,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <div><b>Fonte</b><select name="fonte" id="selFonte" aria-label="Fonte" style="width:100%"></select></div>
         <div><b>Cor de destaque</b>
           <div class="swatches" id="swatches"></div></div>
-        <div><b>Cor do menu lateral</b>
+        <div><b>Cor de fundo do menu lateral</b>
           <div class="swatches" id="swatchesMenu"></div></div>
         <div><b>Tamanho da fonte: <output id="outTam"></output></b><input type="range" name="tamanho" min="12" max="20" step="1" aria-label="Tamanho da fonte"></div>
         <div><b>Espaçamento entre linhas: <output id="outLinha"></output></b><input type="range" name="linha" min="1.1" max="2" step="0.05" aria-label="Espaçamento entre linhas"></div>
@@ -440,7 +440,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
     </div>
     <div class="panel">
       <h2>🧭 Menu lateral</h2>
-      <p class="hint" style="margin-top:0">Marque o que aparece no menu e use ▲ ▼ para mudar a ordem dentro de cada grupo. O botão “« Recolher menu”, no pé do menu, deixa só os ícones.</p>
+      <p class="hint" style="margin-top:0">Marque o que aparece no menu e use ▲ ▼ para mudar a ordem dentro de cada grupo. O botão “« Recolher menu”, no pé do menu, deixa só os ícones. A <b>cor de fundo do menu</b> fica em 🎨 Aparência, logo acima.</p>
       <ul class="blocos" id="listaMenu" style="list-style:none;padding:0;margin:0"></ul>
       <div class="botoes" style="margin-top:10px"><button type="button" id="btPadraoMenu">Restaurar menu padrão</button></div>
     </div>
@@ -1304,14 +1304,22 @@ $("btCsv").addEventListener("click", () => {
     ...lancamentosMes(mesAtual()).map(x => [dataBR(x.data), x.tipo, x.desc, x.grupo, x.banco, x.valor.toFixed(2).replace(".", ","), ROTULO[x.sit]])];
   baixar(`relatorio-${mesAtual()}.csv`, "﻿" + linhas.map(l => l.map(cel).join(";")).join("\r\n"), "text/csv"); // BOM: Excel abre com acentos certos
 });
-function baixar(nome, conteudo, tipo) {
+async function baixar(nome, conteudo, tipo) {
+  const fs = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins.Filesystem;
+  if (fs) { // no celular (APK) não existe download: grava em Documentos/Minhas Contas
+    try {
+      await fs.writeFile({ path: "Minhas Contas/" + nome, data: conteudo, directory: "DOCUMENTS", encoding: "utf8", recursive: true });
+      toast("💾 Salvo em Documentos › Minhas Contas › " + nome);
+    } catch (e) { alert("Não consegui salvar o arquivo: " + e.message); }
+    return;
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
   a.download = nome; a.click(); URL.revokeObjectURL(a.href);
 }
 
 /* ---------- backup ---------- */
-$("btExport").addEventListener("click", () => baixar(`minhas-contas-backup-${hoje()}.json`, JSON.stringify({ versao: 3, ...db }, null, 2), "application/json"));
+$("btExport").addEventListener("click", () => baixar(`minhas-contas-backup-${hoje()}.json`, JSON.stringify({ versao: 4, ...db }, null, 2), "application/json"));
 $("arqBackup").addEventListener("change", async e => {
   const arq = e.target.files[0]; if (!arq) return;
   let d;
