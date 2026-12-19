@@ -28,6 +28,8 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
         run: |
           npm i --no-save --no-package-lock @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/local-notifications@6 @capacitor/share@6
+          # O Capacitor só registra plugins que estão nas dependências do package.json (o --no-save acima não grava)
+          for p in core android filesystem local-notifications share; do npm pkg set "dependencies.@capacitor/$p=^6.0.0"; done
           npx cap add android
           pip install pillow
           python3 android-icones/icones.py

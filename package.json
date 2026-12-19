@@ -1,6 +1,6 @@
 {
   "name": "contas-simples",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Controle simples de contas a pagar",
   "main": "main.js",
   "scripts": {
