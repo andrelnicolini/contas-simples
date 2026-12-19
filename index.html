@@ -188,6 +188,16 @@ textarea { font: inherit; color: inherit; padding: 8px 10px; border: 1px solid v
   nav .gm { display: contents; }
   nav button { width: auto; white-space: nowrap; }
 }
+/* APK do celular: fonte um pouco menor e menu fixo embaixo só com ícones (vale em qualquer largura) */
+:root.celular { font-size: calc(var(--tam) * .9); }
+:root.celular body { grid-template-columns: minmax(0, 1fr); padding-bottom: 60px; }
+:root.celular nav { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; height: auto; display: flex; gap: 0; overflow-x: auto; padding: 4px 2px; }
+:root.celular nav .gm { display: contents; }
+:root.celular nav :is(.marca, .grupo, .recolher, button span) { display: none; }
+:root.celular nav button { flex: 1 0 auto; width: auto; min-width: 30px; justify-content: center; padding: 9px 2px; margin: 0; font-size: 1.15rem; border-radius: 6px; border-left: 0; border-top: 3px solid transparent; }
+:root.celular nav button.ativo { border-top-color: var(--accent); }
+:root.celular #toast { bottom: 76px; }
+:root.celular .mesnav { flex-wrap: wrap; }
 @media print {
   :root[data-tema] { --bg: #fff; --surface: #fff; --text: #000; --muted: #444; --border: #ccc; color-scheme: light; }
   body { display: block; }
