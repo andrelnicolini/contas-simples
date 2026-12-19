@@ -7,5 +7,8 @@ contextBridge.exposeInMainWorld('minhasContas', {
   abrirPasta: pasta => ipcRenderer.invoke('backup:abrir', pasta),
   abrirComWindows: ligar => ipcRenderer.invoke('login', ligar), // sem argumento: só consulta
   usuario: () => ipcRenderer.invoke('usuario'),
-  refocar: () => ipcRenderer.send('refocar')
+  refocar: () => ipcRenderer.send('refocar'),
+  salvarPdf: nome => ipcRenderer.invoke('pdf', nome),
+  syncEscrever: (pasta, json) => ipcRenderer.invoke('sync:escrever', pasta, json),
+  syncLer: pasta => ipcRenderer.invoke('sync:ler', pasta)
 });

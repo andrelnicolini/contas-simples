@@ -20,20 +20,21 @@ jobs:
           mkdir -p www/build
           cp index.html www/
           cp -r fonts www/
+          cp -r vendor www/
           cp build/icon.png www/build/
 
       - name: Criar o projeto Android
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
         run: |
-          npm i --no-save --no-package-lock @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6 @capacitor/filesystem@6
+          npm i --no-save --no-package-lock @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/local-notifications@6 @capacitor/share@6
           npx cap add android
           pip install pillow
           python3 android-icones/icones.py
           VERSAO=$(node -p "require('./package.json').version")
           sed -i "s/versionName \".*\"/versionName \"$VERSAO\"/" android/app/build.gradle
           # Android 10 ou anterior precisa desta permissão para salvar o backup em Documentos
-          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|&\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|&\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />|' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
 

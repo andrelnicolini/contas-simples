@@ -148,7 +148,7 @@ svg.colunas .linha-dado { fill: none; stroke: var(--s1); stroke-width: 2; stroke
 .blocos li label { flex: 1; display: flex; gap: 8px; align-items: center; color: var(--text); }
 .blocos li button { padding: 2px 10px; }
 /* modo discreto: borra valores em reais; passar o mouse por cima mostra */
-:root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento, svg.colunas text, #totPrevia, #infoBackup) { filter: blur(7px); transition: filter .15s; }
+:root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento, svg.colunas text, #totPrevia, #infoBackup, .orc b, #totTodas) { filter: blur(7px); transition: filter .15s; }
 :root[data-discreto="1"] :is(td.num, .card strong, .card .det, .hb-val, .alertas b, #gAndamento):hover { filter: none; }
 :root[data-discreto="1"] #tip { display: none; }
 /* transição ao trocar de tela */
@@ -157,6 +157,28 @@ main > section[data-view]:not([hidden]) { animation: entrarTela .28s ease-out; }
 @media (prefers-reduced-motion: reduce) { main > section[data-view]:not([hidden]) { animation: none; } }
 label.marcar { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: .9rem; }
 html:not(.desktop) .so-desktop { display: none !important; }
+html:not(.celular) .so-celular { display: none !important; }
+/* botão que abre um seletor de arquivo */
+label.nota-imp { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-size: .9rem; cursor: pointer; margin: 0 0 12px 10px; }
+label.nota-imp:hover { border-color: var(--muted); }
+label.nota-imp:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* janela de detalhes da conta */
+dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); width: min(640px, 94vw); padding: 16px 18px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.grade-dlg { display: grid; gap: 10px; }
+textarea { font: inherit; color: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); resize: vertical; }
+.anexos { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 6px; }
+.anexos li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; }
+.anexos li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anexos img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
+.clipe { font-size: .8rem; opacity: .8; }
+/* tela de bloqueio (PIN) */
+#cadeado { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; padding: 20px; }
+#cadeado form { width: min(320px, 100%); text-align: center; display: grid; gap: 8px; }
+#cadeado input { text-align: center; font-size: 1.4rem; letter-spacing: .3em; }
+.orc { margin: 9px 0; font-size: .88rem; }
+.orc .barra { margin: 4px 0 0; }
+.orc .barra div.alto { background: var(--warn); } .orc .barra div.estourou { background: var(--late); }
 
 [hidden] { display: none !important; }
 @media (max-width: 800px) {
@@ -181,11 +203,13 @@ html:not(.desktop) .so-desktop { display: none !important; }
   <div class="grupo">Visão geral</div>
     <button data-tela="painel" title="Dashboard" aria-label="Dashboard">📊 <span>Dashboard</span></button>
     <button data-tela="relatorio" title="Relatório do mês" aria-label="Relatório do mês">📑 <span>Relatório do mês</span></button>
+    <button data-tela="anual" title="Relatório anual" aria-label="Relatório anual">📆 <span>Relatório anual</span></button>
   </div>
   <div class="gm">
   <div class="grupo">Movimento</div>
     <button data-tela="contas" title="Contas a pagar" aria-label="Contas a pagar">🧾 <span>Contas a pagar</span></button>
     <button data-tela="receb" title="Entradas" aria-label="Entradas">💰 <span>Entradas</span></button>
+    <button data-tela="cartoes" title="Cartões de crédito" aria-label="Cartões de crédito">💳 <span>Cartões de crédito</span></button>
     <button data-tela="extrato" title="Conciliação bancária" aria-label="Conciliação bancária">🔗 <span>Conciliação bancária</span></button>
   </div>
   <div class="gm">
@@ -235,9 +259,16 @@ html:not(.desktop) .so-desktop { display: none !important; }
       <div class="panel" data-bloco="maiores"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
       <div class="panel" data-bloco="andamento"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
       <div class="panel" data-bloco="proximos"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
+      <div class="panel" data-bloco="orcamento"><h2>Orçamento do mês por categoria</h2><div id="gOrcamento"></div></div>
+      <div class="panel" data-bloco="lojas"><h2>Onde gastei no mês</h2><div id="gLojas"></div></div>
       <div class="panel largo" data-bloco="todas">
         <div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Contas a pagar (todos os meses)</h2>
           <label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="todasPagas"> Mostrar pagas</label></div>
+        <div class="filtros nao-imprimir">
+          <input type="search" id="todasBusca" placeholder="🔎 Buscar conta…" aria-label="Buscar nas contas a pagar">
+          <select id="todasCat" aria-label="Filtrar por categoria"></select>
+          <select id="todasBanco" aria-label="Filtrar por banco"></select>
+        </div>
         <table><thead><tr><th>Conta</th><th>Categoria</th><th>Vencimento</th><th>Banco</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
         <tbody id="listaTodas"></tbody></table>
         <p class="hint" id="totTodas"></p>
@@ -261,6 +292,65 @@ html:not(.desktop) .so-desktop { display: none !important; }
     <div class="panel"><h2>Todos os lançamentos do mês</h2>
       <table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria / fonte</th><th>Banco</th><th class="num">Valor</th><th>Situação</th></tr></thead>
       <tbody id="relLista"></tbody></table></div>
+    <div class="graficos">
+      <div class="panel"><h2>🏪 Onde gastei (lojas)</h2>
+        <table><thead><tr><th>Loja / estabelecimento</th><th class="num">Compras</th><th class="num">Total</th></tr></thead><tbody id="relLojas"></tbody></table></div>
+      <div class="panel"><h2>🛒 Com o que gastei (itens das notas fiscais)</h2>
+        <table><thead><tr><th>Item</th><th>Loja</th><th class="num">Qtd.</th><th class="num">Total</th></tr></thead><tbody id="relItens"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== Relatório anual ===== -->
+  <section data-view="anual">
+    <div class="botoes nao-imprimir" style="margin-bottom:14px">
+      <button id="anoAnt" aria-label="Ano anterior">◀</button>
+      <input id="ano" type="number" min="2000" max="2100" style="width:7em" aria-label="Ano">
+      <button id="anoProx" aria-label="Próximo ano">▶</button>
+      <button class="primary" id="btPdfAnual">🖨️ Imprimir / salvar PDF</button>
+    </div>
+    <div class="cards" id="cardsAnual"></div>
+    <div class="panel"><h2>Mês a mês</h2>
+      <table><thead><tr><th>Mês</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Resultado</th><th class="num">Acumulado</th></tr></thead><tbody id="anualMeses"></tbody></table></div>
+    <div class="panel"><h2>Saídas por categoria</h2><div style="overflow-x:auto"><table id="anualCats"></table></div></div>
+    <div class="graficos">
+      <div class="panel"><h2>Entradas por fonte</h2><table><tbody id="anualFontes"></tbody></table></div>
+      <div class="panel"><h2>Lojas onde mais gastei</h2><table><tbody id="anualLojas"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== Cartões de crédito ===== -->
+  <section data-view="cartoes">
+    <div class="cards" id="cardsCartoes"></div>
+    <div class="panel nao-imprimir">
+      <h2>Nova compra no cartão</h2>
+      <form class="grade" id="fCompra">
+        <label>Cartão <select name="cartaoId" id="selCartao" required></select></label>
+        <label>Descrição <input name="desc" required maxlength="80" placeholder="Ex.: Mercado"></label>
+        <label>Categoria <select name="catId" class="selCat"></select></label>
+        <label>Valor total (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
+        <label>Data da compra <input name="data" type="date" required></label>
+        <label>Parcelas <input name="parcelas" type="number" min="1" max="48" value="1" required></label>
+        <button class="primary">Adicionar compra</button>
+      </form>
+      <p class="hint">A compra cai na fatura certa pelo dia de fechamento do cartão. Cada fatura vira uma conta a pagar automática (“💳 Fatura …”), com o valor sempre atualizado.</p>
+    </div>
+    <div class="panel">
+      <h2 id="tituloFatura">Compras da fatura</h2>
+      <table><thead><tr><th>Data</th><th>Cartão</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th class="num">Valor</th><th></th></tr></thead>
+      <tbody id="listaCompras"></tbody></table>
+    </div>
+    <details class="panel nao-imprimir" id="boxCartoes" open>
+      <summary>💳 Meus cartões</summary>
+      <form class="grade" id="fCartao" style="margin:12px 0">
+        <label>Nome do cartão <input name="nome" required maxlength="40" placeholder="Ex.: Nubank Roxinho"></label>
+        <label>Dia do fechamento <input name="fecha" type="number" min="1" max="31" required></label>
+        <label>Dia do vencimento <input name="vence" type="number" min="1" max="31" required></label>
+        <label>Limite (R$, opcional) <input name="limite" type="number" step="0.01" min="0"></label>
+        <label>Paga pela conta <select name="bancoId" class="selBanco"></select></label>
+        <button class="primary">Adicionar cartão</button>
+      </form>
+      <table><thead><tr><th>Cartão</th><th>Fecha / vence</th><th class="num">Fatura em aberto</th><th class="num">Limite usado</th><th></th></tr></thead><tbody id="listaCartoes"></tbody></table>
+    </details>
   </section>
 
   <!-- ===== Contas a pagar ===== -->
@@ -271,12 +361,15 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <button data-modo="uma" role="tab">➕ Uma conta</button>
         <button data-modo="lote" role="tab">📚 Cadastro em lote (parcelas)</button>
       </div>
+      <label class="nota-imp" title="Arquivo XML da NF-e / NFC-e (vem por e-mail ou no site da SEFAZ)">🧾 Importar nota fiscal (XML)
+        <input type="file" id="arqNota" accept=".xml,text/xml" multiple hidden></label>
       <form class="grade" id="fConta">
         <label>Descrição <input name="desc" required maxlength="80" placeholder="Ex.: Aluguel"></label>
         <label>Categoria <select name="catId" class="selCat"></select></label>
         <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0.01" required></label>
         <label>Vencimento <input name="venc" type="date" required></label>
         <label>Pagar pela conta <select name="bancoId" class="selBanco"></select></label>
+        <label>Observação <input name="obs" maxlength="200" placeholder="Ex.: pago com PIX, código…"></label>
         <label class="marcar" id="boxFixa"><input type="checkbox" name="fixa"> 🔁 Conta fixa (repete todo mês)</label>
         <div class="botoes"><button class="primary" id="btConta">Adicionar</button><button type="button" id="cancConta" hidden>Cancelar</button></div>
       </form>
@@ -322,8 +415,8 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <input name="nome" required maxlength="40" placeholder="Nova categoria" aria-label="Nome da nova categoria">
         <button class="primary">Adicionar categoria</button>
       </form>
-      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th class="num">Contas</th><th></th></tr></thead><tbody id="listaCats"></tbody></table>
-      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto).</p>
+      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th>Orçamento por mês (R$)</th><th class="num">Contas</th><th></th></tr></thead><tbody id="listaCats"></tbody></table>
+      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto). Com orçamento, o dashboard mostra quanto já foi gasto e avisa ao passar de 80%. O app também aprende: a categoria que você escolhe para uma descrição é sugerida nas próximas (inclusive no extrato).</p>
     </details>
   </section>
 
@@ -351,8 +444,8 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <input name="nome" required maxlength="40" placeholder="Nova fonte (ex.: Amazon, Aluguel recebido)" aria-label="Nome da nova fonte de entrada">
         <button class="primary">Adicionar fonte</button>
       </form>
-      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th class="num">Entradas</th><th></th></tr></thead><tbody id="listaPlats"></tbody></table>
-      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto). Renomear atualiza todas as entradas dessa fonte.</p>
+      <table><thead><tr><th>Cor, ícone e nome (clique para mudar)</th><th>Lembrar todo mês no dia</th><th class="num">Entradas</th><th></th></tr></thead><tbody id="listaPlats"></tbody></table>
+      <p class="hint">No ícone, digite ou cole um emoji (no Windows: tecla Windows + ponto). Renomear atualiza todas as entradas dessa fonte. Com um dia de lembrete (ex.: Salário dia 5), o dashboard avisa “Lançar Salário de …” enquanto a entrada do mês não for cadastrada — você só digita o valor.</p>
     </details>
   </section>
 
@@ -440,6 +533,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
     <div class="panel">
       <div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Lançamentos do extrato</h2>
         <span style="display:flex;align-items:center;gap:10px"><label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="soPend" checked> Só pendentes</label>
+        <button class="acao primary" data-acao="autoConciliar" title="Concilia os lançamentos que têm uma única conta/entrada possível">⚡ Conciliar automático</button>
         <button class="acao" data-acao="apagarPendentes">🗑 Apagar pendentes</button></span></div>
       <table><thead><tr><th>Data</th><th>Banco</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
       <tbody id="listaExtrato"></tbody></table>
@@ -492,9 +586,34 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <button class="primary">Salvar</button>
       </form>
       <div style="display:grid;gap:8px;margin-top:14px">
-        <label class="marcar"><input type="checkbox" id="chkNotificar"> 🔔 Avisar vencimentos com notificação do Windows (uma vez por dia)</label>
+        <label class="marcar"><input type="checkbox" id="chkNotificar"> 🔔 Avisar vencimentos com notificação (Windows: uma vez por dia · celular: no dia do aviso e no vencimento, às 9h)</label>
         <label class="marcar so-desktop"><input type="checkbox" id="chkLogin"> 🚀 Abrir o Minhas Contas quando o computador ligar</label>
       </div>
+    </div>
+    <div class="panel">
+      <h2>🔒 PIN de acesso</h2>
+      <p class="hint" style="margin-top:0" id="infoPin"></p>
+      <form class="grade" id="fPin" style="margin-top:10px">
+        <label id="lblPinAtual">PIN atual <input name="atual" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+        <label>Novo PIN (4 a 8 números) <input name="novo" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" pattern="\d{4,8}"></label>
+        <label>Repita o novo PIN <input name="repete" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+        <div class="botoes"><button class="primary">Salvar PIN</button><button type="button" id="btTirarPin">Remover PIN</button><button type="button" id="btBloquear">🔒 Bloquear agora</button></div>
+      </form>
+      <p class="hint">O PIN é pedido ao abrir o app e depois de 5 minutos fora dele. Ele protege a tela; não é criptografia dos dados. Guarde-o bem: se esquecer, a única saída é apagar os dados deste aparelho e restaurar um backup.</p>
+    </div>
+    <div class="panel">
+      <h2>🔄 PC e celular com os mesmos dados</h2>
+      <div class="so-desktop">
+        <div id="infoSync" class="hint" style="margin-top:0"></div>
+        <div class="botoes" style="margin-top:8px"><button class="primary" id="btPastaSync">📁 Escolher pasta do Google Drive…</button><button id="btSyncAgora">🔄 Sincronizar agora</button><button id="btSyncDesligar">Desligar</button></div>
+        <p class="hint">No PC: escolha uma pasta do Google Drive para computador (ex.: <code>G:\Meu Drive\Minhas Contas</code>). O app grava ali <code>minhas-contas-sync.json</code> a cada mudança e, ao abrir, avisa se o celular salvou algo mais novo.</p>
+      </div>
+      <div class="so-celular">
+        <div class="botoes"><button class="primary" id="btSyncEnviar">📤 Enviar meus dados para o PC</button>
+          <label style="display:inline-grid">📥 Pegar dados do PC <input type="file" id="arqSync" accept=".json,application/json"></label></div>
+        <p class="hint">Enviar: escolha “Drive” e salve na mesma pasta do PC. Pegar: abra o Drive no seletor e toque em <code>minhas-contas-sync.json</code>.</p>
+      </div>
+      <p class="hint">Os comprovantes (fotos e PDFs) ficam só no aparelho onde foram anexados.</p>
     </div>
     <div class="panel">
       <h2>💾 Backup</h2>
@@ -516,7 +635,32 @@ html:not(.desktop) .so-desktop { display: none !important; }
   </section>
 </main>
 <div id="tip" role="tooltip" hidden></div>
+<script src="vendor/jsQR.js"></script>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlgConta" aria-labelledby="dlgTitulo">
+  <form method="dialog" class="topo" style="margin-bottom:10px"><h2 id="dlgTitulo" style="margin:0;font-size:1.1rem"></h2><button aria-label="Fechar">✕</button></form>
+  <div class="grade-dlg">
+    <label>Observação <textarea id="dlgObs" rows="2" maxlength="500"></textarea></label>
+    <label>Loja / estabelecimento <input id="dlgLoja" maxlength="80" placeholder="Onde foi a compra"></label>
+    <label>Itens comprados (um por linha: <code>descrição; valor</code>) <textarea id="dlgItens" rows="5" placeholder="Arroz 5 kg; 27,90&#10;Café 500 g; 18,50"></textarea></label>
+    <div id="dlgNota" class="hint"></div>
+  </div>
+  <h3 style="font-size:.95rem;margin:14px 0 6px">📎 Comprovantes, cupom e nota fiscal</h3>
+  <ul id="dlgAnexos" class="anexos"></ul>
+  <label class="nota-imp">➕ Anexar foto, PDF ou XML da nota<input type="file" id="dlgArq" accept="image/*,application/pdf,.xml,text/xml" multiple hidden></label>
+  <p class="hint">XML da nota: a loja e os itens são preenchidos sozinhos. Foto do cupom: o app tenta ler o QR Code e guarda o link da nota na SEFAZ.</p>
+  <div class="botoes" style="margin-top:12px;justify-content:flex-end"><button class="primary" id="dlgSalvar">Salvar</button></div>
+</dialog>
+<div id="cadeado" hidden>
+  <form id="fDesbloquear" class="panel" autocomplete="off">
+    <img src="build/icon.png" alt="" width="56" height="56">
+    <h2>Minhas Contas</h2>
+    <label>Digite seu PIN <input id="pinEntrada" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required></label>
+    <p id="pinErro" class="neg" role="alert" style="min-height:1.2em;margin:6px 0"></p>
+    <button class="primary" style="width:100%">Entrar</button>
+    <button type="button" id="btEsqueciPin" style="width:100%;margin-top:8px">Esqueci o PIN</button>
+  </form>
+</div>
 <script>
 /* ---------- utilidades ---------- */
 const round2 = n => Math.round(n * 100) / 100;
@@ -545,17 +689,24 @@ function toast(msg) { $("toast").textContent = msg; $("toast").classList.add("on
 /* ---------- armazenamento ---------- */
 // "contas" mantém a chave da primeira versão para não perder os dados já cadastrados
 const KEYS = { contas: "contas-simples", receb: "contas-simples:receb", bancos: "contas-simples:bancos", aplic: "contas-simples:aplic",
-  pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", plats: "contas-simples:plats", fixas: "contas-simples:fixas", cfg: "contas-simples:cfg" };
+  pix: "contas-simples:pix", extrato: "contas-simples:extrato", cats: "contas-simples:cats", plats: "contas-simples:plats", fixas: "contas-simples:fixas",
+  regras: "contas-simples:regras", cartoes: "contas-simples:cartoes", compras: "contas-simples:compras", cfg: "contas-simples:cfg" };
 const CATS_PADRAO = ["Moradia", "Energia", "Água", "Internet e telefone", "Cartão de crédito", "Alimentação", "Transporte", "Saúde", "Educação", "Lazer", "Impostos", "Outros"];
 const VISUAL_PADRAO = { tema: "auto", fonte: "Manrope", destaque: "#16a34a", corMenu: "#0d4159", tamanho: 15, linha: 1.45, maiusculas: true };
 const CORES_CAT = ["#2563eb", "#f97316", "#0891b2", "#7c3aed", "#dc2626", "#16a34a", "#ca8a04", "#db2777", "#4f46e5", "#0d9488", "#9333ea", "#64748b"];
 const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Internet e telefone": "📶", "Cartão de crédito": "💳", "Alimentação": "🍽️",
   "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
 const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em números", fluxo: "📉 Fluxo do mês", meses: "📊 Entradas x saídas (6 meses)",
-  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Entradas por fonte", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias", todas: "🧾 Contas a pagar (todos os meses)" };
-const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
+  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Entradas por fonte", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias", todas: "🧾 Contas a pagar (todos os meses)",
+  orcamento: "🎯 Orçamento por categoria", lojas: "🏪 Onde gastei" };
+const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null,
+  pin: null, pastaSync: null, ultimaSync: null, dispositivo: null, ...VISUAL_PADRAO };
+// Configurações deste aparelho que não vão para o outro na sincronização
+const CFG_LOCAL = ["pin", "pastaSync", "ultimaSync", "dispositivo", "pastaBackup", "ultimoBackup", "ultimoAviso"];
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
+const cap = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null; // só no APK do celular
+if (cap) document.documentElement.classList.add("celular");
 // Depois de cada aviso/confirmação, devolve o foco do teclado à janela (senão os campos ficam travados no Windows)
 if (desk?.refocar) for (const f of ["alert", "confirm"]) { const orig = window[f].bind(window); window[f] = m => { const r = orig(m); desk.refocar(); return r; }; }
 let nomeWindows = ""; // sem nome nas Preferências, a saudação usa o usuário do Windows
@@ -599,10 +750,14 @@ function carregar() {
   // blocos novos de versões futuras entram no fim da ordem salva
   db.cfg.menuOrdem = [...db.cfg.menuOrdem.filter(k => CFG_PADRAO.menuOrdem.includes(k)), ...CFG_PADRAO.menuOrdem.filter(k => !db.cfg.menuOrdem.includes(k))];
   db.cfg.painelOrdem = [...db.cfg.painelOrdem.filter(k => BLOCOS[k]), ...Object.keys(BLOCOS).filter(k => !db.cfg.painelOrdem.includes(k))];
+  if (!db.cfg.dispositivo) { db.cfg.dispositivo = uid(); salvar("cfg"); }
 }
+let syncT;
 function salvar(...nomes) {
   try { nomes.forEach(n => localStorage.setItem(KEYS[n], JSON.stringify(db[n]))); }
   catch (e) { alert("Não foi possível salvar: " + e.message); }
+  // PC com pasta de sincronização: grava a cópia para o celular 3 s depois da última mudança
+  if (desk && db.cfg?.pastaSync && nomes.some(n => n !== "cfg")) { clearTimeout(syncT); syncT = setTimeout(() => syncEscrever(), 3000); }
 }
 carregar();
 
@@ -695,6 +850,137 @@ function gerarFixas(ate = addMeses(hoje().slice(0, 7) + "-01", 1).slice(0, 7)) {
   return n;
 }
 
+/* ---------- categorias aprendidas ---------- */
+// Descrição sem números/datas: "PIX ENEL 12/11" e "PIX ENEL 10/12" viram a mesma chave
+const chaveDesc = d => semAcento(d || "").replace(/[\d\/.,:;()*#_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+function aprender(desc, catId) {
+  const k = chaveDesc(desc);
+  if (k.length < 3 || !catId) return;
+  const r = db.regras.find(x => x.chave === k);
+  if (r?.catId === catId) return;
+  if (r) r.catId = catId; else db.regras.push({ chave: k, catId });
+  salvar("regras");
+}
+function sugerirCat(desc) {
+  const k = chaveDesc(desc);
+  if (k.length < 3) return null;
+  const r = db.regras.filter(x => db.cats.some(c => c.id === x.catId) && (k.includes(x.chave) || x.chave.includes(k)))
+    .sort((a, b) => b.chave.length - a.chave.length)[0]; // a regra mais específica ganha
+  return r?.catId || null;
+}
+
+/* ---------- nota fiscal (XML da NF-e / NFC-e) ---------- */
+function parseNFe(txt) {
+  const xml = new DOMParser().parseFromString(txt, "text/xml");
+  const el = (pai, t) => pai?.getElementsByTagName(t)[0], tx = (pai, t) => el(pai, t)?.textContent.trim() || "";
+  const inf = el(xml, "infNFe");
+  if (!inf) return null;
+  const emit = el(inf, "emit"), ide = el(inf, "ide"), ender = el(emit, "enderEmit");
+  const itens = [...inf.getElementsByTagName("det")].map(d => {
+    const p = el(d, "prod");
+    return { desc: tx(p, "xProd"), qtd: +tx(p, "qCom") || 1, un: tx(p, "uCom"), valor: round2((+tx(p, "vProd") || 0) - (+tx(p, "vDesc") || 0)) };
+  });
+  const dh = tx(ide, "dhEmi") || tx(ide, "dEmi");
+  return { loja: tx(emit, "xFant") || tx(emit, "xNome"), cnpj: tx(emit, "CNPJ") || tx(emit, "CPF"),
+    cidade: [tx(ender, "xMun"), tx(ender, "UF")].filter(Boolean).join("/"), data: dh.slice(0, 10),
+    total: round2(+tx(el(inf, "ICMSTot"), "vNF") || soma(itens)), itens,
+    chave: (inf.getAttribute("Id") || "").replace(/^NFe/, ""), modelo: tx(ide, "mod") === "65" ? "NFC-e" : "NF-e", url: tx(xml, "urlChave") };
+}
+// QR Code do cupom (NFC-e): link da SEFAZ com a chave de 44 dígitos
+function infoQR(txt) {
+  const chave = (String(txt).match(/\d{44}/) || [])[0];
+  if (!chave) return null;
+  return { chave, cnpj: chave.slice(6, 20), modelo: chave.slice(20, 22) === "65" ? "NFC-e" : "NF-e", url: /^https?:\/\//i.test(txt) ? String(txt).trim() : "" };
+}
+async function lerQR(blob) {
+  if (!window.jsQR) return null;
+  try {
+    const bmp = await createImageBitmap(blob), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const ctx = cv.getContext("2d"); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data || null;
+  } catch (e) { return null; } // imagem que o navegador não abre (ex.: HEIC): fica só como comprovante
+}
+const fmtCnpj = s => s?.length === 14 ? s.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : (s || "");
+const lojaDe = c => c.nota?.loja || "";
+
+/* ---------- comprovantes (arquivos guardados no IndexedDB, fora do localStorage que é pequeno) ---------- */
+let idbP;
+const idb = () => idbP ||= new Promise((ok, erro) => {
+  const r = indexedDB.open("minhas-contas", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("anexos");
+  r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+});
+async function anexoOp(modo, fn) {
+  const d = await idb();
+  return new Promise((ok, erro) => { const t = d.transaction("anexos", modo), r = fn(t.objectStore("anexos")); t.oncomplete = () => ok(r.result); t.onerror = () => erro(t.error); });
+}
+const guardarAnexo = (id, blob) => anexoOp("readwrite", s => s.put(blob, id));
+const lerAnexo = id => anexoOp("readonly", s => s.get(id));
+const apagarAnexo = id => anexoOp("readwrite", s => s.delete(id)).catch(() => {});
+
+/* ---------- cartões de crédito ---------- */
+const diaDe = iso => +iso.slice(8, 10);
+const proxMes = ym => addMeses(ym + "-01", 1).slice(0, 7);
+// Compra no dia do fechamento ou depois cai na fatura do mês seguinte
+const faturaDe = (cartao, data) => diaDe(data) < cartao.fecha ? data.slice(0, 7) : proxMes(data.slice(0, 7));
+// Vencimento da fatura "ym" (mês em que ela fecha): vence no mesmo mês se o dia de vencimento vem depois do fechamento
+const vencFatura = (cartao, ym) => diaNoMes(cartao.vence > cartao.fecha ? ym : proxMes(ym), cartao.vence);
+function parcelas(cp) {
+  const c = db.cartoes.find(x => x.id === cp.cartaoId);
+  if (!c) return [];
+  const base = Math.floor(cp.valor / cp.parcelas * 100) / 100, ini = faturaDe(c, cp.data);
+  return Array.from({ length: cp.parcelas }, (_, i) => ({ ym: addMeses(ini + "-01", i).slice(0, 7), n: i + 1, compra: cp,
+    valor: i === cp.parcelas - 1 ? round2(cp.valor - base * (cp.parcelas - 1)) : base })); // a última leva os centavos que sobram
+}
+const rotFatura = (c, ym) => `💳 Fatura ${c.nome} (${MESES[+ym.slice(5) - 1]}/${ym.slice(2, 4)})`;
+// Cada fatura com compras vira uma conta a pagar; o valor acompanha as compras enquanto a fatura não for paga
+function sincronizarFaturas() {
+  const total = new Map(), catCartao = db.cats.find(c => semAcento(c.nome).includes("cartao"))?.id || null;
+  db.compras.forEach(cp => parcelas(cp).forEach(p => { const k = cp.cartaoId + "|" + p.ym; total.set(k, round2((total.get(k) || 0) + p.valor)); }));
+  let mudou = false;
+  for (const [k, valor] of total) {
+    const [cid, ym] = k.split("|"), c = db.cartoes.find(x => x.id === cid), venc = vencFatura(c, ym), desc = rotFatura(c, ym);
+    const f = db.contas.find(x => x.cartaoId === cid && x.fatura === ym);
+    if (!f) { db.contas.push({ id: uid(), desc, valor, venc, paga: false, catId: catCartao, bancoId: c.bancoId || null, cartaoId: cid, fatura: ym }); mudou = true; }
+    else if (!f.paga && (f.valor !== valor || f.venc !== venc || f.desc !== desc)) { Object.assign(f, { valor, venc, desc }); mudou = true; }
+  }
+  const n = db.contas.length;
+  db.contas = db.contas.filter(f => !f.cartaoId || f.paga || total.has(f.cartaoId + "|" + f.fatura)); // fatura que ficou sem compras
+  if (mudou || db.contas.length !== n) salvar("contas");
+}
+const faturaPaga = (cid, ym) => db.contas.some(f => f.cartaoId === cid && f.fatura === ym && f.paga);
+const limiteUsado = c => soma(db.compras.filter(cp => cp.cartaoId === c.id).flatMap(parcelas).filter(p => !faturaPaga(c.id, p.ym)));
+
+/* ---------- onde e com o que gastei ---------- */
+// prefixo: "2026-12" (mês) ou "2026" (ano). Contas com loja (nota fiscal ou digitada) + compras no cartão
+function gastosPorLoja(prefixo) {
+  const g = new Map(), add = (loja, v) => { const x = g.get(loja) || [0, 0]; x[0] += v; x[1]++; g.set(loja, x); };
+  db.contas.filter(c => lojaDe(c) && c.venc.startsWith(prefixo)).forEach(c => add(lojaDe(c), c.valor));
+  db.compras.filter(cp => cp.data.startsWith(prefixo)).forEach(cp => add(cp.desc, cp.valor));
+  return [...g].map(([k, [v, n]]) => [k, round2(v), n]).sort((a, b) => b[1] - a[1]);
+}
+function itensComprados(prefixo) {
+  const g = new Map();
+  db.contas.filter(c => c.nota?.itens?.length && c.venc.startsWith(prefixo)).forEach(c => c.nota.itens.forEach(i => {
+    const k = semAcento(i.desc), x = g.get(k) || { desc: i.desc, lojas: new Set(), qtd: 0, valor: 0 };
+    x.qtd += i.qtd || 1; x.valor += i.valor; x.lojas.add(lojaDe(c) || "—"); g.set(k, x);
+  }));
+  return [...g.values()].map(x => ({ ...x, qtd: round2(x.qtd), valor: round2(x.valor), lojas: [...x.lojas].join(", ") })).sort((a, b) => b.valor - a.valor);
+}
+
+/* ---------- orçamento por categoria ---------- */
+// Gasto real da categoria no mês: contas (menos as faturas) + parcelas de compras no cartão que caem nesse mês
+const gastoCat = (catId, m) => round2(soma(contasDoMes(m).filter(c => !c.cartaoId && c.catId === catId))
+  + soma(db.compras.filter(cp => cp.catId === catId).flatMap(parcelas).filter(p => p.ym === m)));
+const orcamentos = m => db.cats.filter(c => c.limite > 0).map(c => { const g = gastoCat(c.id, m); return { c, g, pct: g / c.limite * 100 }; });
+
+/* ---------- lembrete de entradas com valor variável (salário…) ---------- */
+function lembretesFontes() {
+  const m = hoje().slice(0, 7), d = diaDe(hoje());
+  return db.plats.filter(p => p.lembrete && d >= p.lembrete - db.cfg.alerta && !db.receb.some(r => r.origem === p.nome && r.data.startsWith(m)));
+}
+
 /* ---------- backup automático e avisos ---------- */
 async function backupAuto() {
   if (!desk) return false;
@@ -712,6 +998,7 @@ function textoAviso() {
   if (venc.length) p.push(`${venc.length} conta(s) vencida(s): ${fmt(soma(venc))}`);
   if (logo.length) p.push(`${logo.length} vence(m) em até ${db.cfg.alerta} dia(s): ${fmt(soma(logo))}`);
   if (atras.length) p.push(`${atras.length} entrada(s) atrasada(s): ${fmt(soma(atras))}`);
+  lembretesFontes().forEach(x => p.push(`Lançar ${x.nome} deste mês`));
   return p.join("\n");
 }
 function avisarVencimentos() {
@@ -788,6 +1075,9 @@ function alertas() {
   if (atras.length) it.push(`🟡 <span><b>${atras.length} entrada(s) atrasada(s)</b> — ${fmt(soma(atras))}</span><button class="acao" data-ir="receb">Ver</button>`);
   if (pend) it.push(`🔗 <span><b>${pend} lançamento(s) do extrato</b> esperando conciliação</span><button class="acao" data-ir="extrato">Conciliar</button>`);
   metas.forEach(a => it.push(`🎯 <span>Meta da <b>${esc(a.nome)}</b> alcançada: ${fmt(saldoAplic(a))}</span>`));
+  const mh = hoje().slice(0, 7);
+  lembretesFontes().forEach(p => it.push(`${esc(p.icone)} <span><b>Lançar ${esc(p.nome)} de ${MESES_LONGOS[+mh.slice(5) - 1]}</b> — previsto para o dia ${p.lembrete}</span><button class="acao" data-acao="lancarFonte" data-id="${p.id}">Lançar</button>`));
+  orcamentos(mh).filter(o => o.pct >= 80).forEach(o => it.push(`${o.pct >= 100 ? "🔴" : "🟠"} <span>Orçamento de <b>${esc(o.c.nome)}</b>: ${o.pct.toFixed(0)}% usado (<b>${fmt(o.g)}</b> de ${fmt(o.c.limite)})</span>`));
   return it.length ? it.map(x => `<li>${x}</li>`).join("") : `<li>✅ <span>Tudo em dia! Nenhuma pendência agora.</span></li>`;
 }
 function barrasH(itens, vazioTxt) {
@@ -882,11 +1172,32 @@ function candidatos(l) {
 }
 const alvo = conc => (conc.tipo === "conta" ? db.contas : db.receb).find(i => i.id === conc.id);
 const campoOk = conc => conc.tipo === "conta" ? "paga" : "recebido";
+// Liga o lançamento do extrato à conta/entrada, guardando como ela estava para poder desfazer
+function ligar(l, tipo, alvoId) {
+  const conc = { tipo, id: alvoId }, i = alvo(conc);
+  conc.antes = { ok: i[campoOk(conc)], bancoId: i.bancoId ?? null };
+  i[campoOk(conc)] = true; i.bancoId = l.bancoId; l.conc = conc;
+}
+// Concilia sozinho só quando não há dúvida: o lançamento tem um único par, e esse par não serve para outro lançamento pendente
+function autoConciliar() {
+  const pend = db.extrato.filter(x => !x.conc), cands = new Map(pend.map(l => [l, candidatos(l)]));
+  let n = 0;
+  for (const l of pend) {
+    const c = cands.get(l);
+    if (c.length !== 1 || l.conc) continue;
+    if (pend.some(o => o !== l && !o.conc && cands.get(o).some(x => x.item.id === c[0].item.id))) continue;
+    if (db.extrato.some(o => o.conc?.id === c[0].item.id)) continue; // já usado nesta rodada
+    ligar(l, c[0].tipo, c[0].item.id); n++;
+  }
+  if (n) salvar("extrato", "contas", "receb");
+  return n;
+}
 
 /* ---------- navegação ---------- */
 const TITULOS = { painel: "Dashboard", relatorio: "Relatório de entradas e saídas", contas: "Contas a pagar", receb: "Entradas a receber",
-  bancos: "Contas bancárias", aplic: "Aplicações e caixinhas", pix: "Chaves PIX", extrato: "Conciliação bancária", config: "Configurações" };
-const COM_MES = ["painel", "relatorio", "contas", "receb"];
+  bancos: "Contas bancárias", aplic: "Aplicações e caixinhas", pix: "Chaves PIX", extrato: "Conciliação bancária", config: "Configurações",
+  anual: "Relatório anual", cartoes: "Cartões de crédito" };
+const COM_MES = ["painel", "relatorio", "contas", "receb", "cartoes"];
 let tela = "painel", modoConta = "uma", editando = null, previa = [];
 function irPara(t) {
   tela = t;
@@ -909,7 +1220,11 @@ function render() {
   const fc = $("fCat").value || "*";
   $("fCat").innerHTML = `<option value="*">Todas as categorias</option><option value="-">Sem categoria</option>` + opcoes(db.cats);
   $("fCat").value = fc;
-  renderPainel(m); renderRelatorio(m); renderContas(m); renderReceb(m);
+  const tc = $("todasCat").value || "*", tb = $("todasBanco").value || "*", sc = $("selCartao").value;
+  $("todasCat").innerHTML = `<option value="*">Todas as categorias</option><option value="-">Sem categoria</option>` + opcoes(db.cats); $("todasCat").value = tc;
+  $("todasBanco").innerHTML = `<option value="*">Todos os bancos</option><option value="-">Sem banco</option>` + opcoes(db.bancos); $("todasBanco").value = tb;
+  $("selCartao").innerHTML = opcoes(db.cartoes, db.cartoes.length ? null : "Cadastre um cartão abaixo"); if (sc) $("selCartao").value = sc;
+  renderPainel(m); renderRelatorio(m); renderContas(m); renderReceb(m); renderCartoes(m); renderAnual();
   renderBancos(); renderAplic(); renderPix(); renderExtrato(); renderConfig();
 }
 
@@ -950,8 +1265,17 @@ function renderPainel(m) {
   ].filter(x => dias(hoje(), x.d) <= 7).sort((a, b) => a.d.localeCompare(b.d));
   $("proximos").innerHTML = prox.length ? prox.map(x => `<tr><td>${dataBR(x.d)}</td><td>${esc(x.t)}</td><td class="num ${x.v < 0 ? "neg" : "pos"}">${fmt(x.v)}</td><td>${tag(x.s)}</td></tr>`).join("")
     : vazio(4, "Nada pendente para os próximos 7 dias. 🎉");
-  const todas = db.contas.filter(c => $("todasPagas").checked || !c.paga).sort((a, b) => a.venc.localeCompare(b.venc));
-  $("listaTodas").innerHTML = todas.length ? todas.map(linhaConta).join("") : vazio(7, "Nenhuma conta a pagar. 🎉");
+  const tb = semAcento($("todasBusca").value), tc = $("todasCat").value || "*", tbc = $("todasBanco").value || "*";
+  const todas = db.contas.filter(c => ($("todasPagas").checked || !c.paga) && (!tb || semAcento(c.desc + " " + lojaDe(c)).includes(tb))
+    && (tc === "*" || (c.catId || "-") === tc) && (tbc === "*" || (c.bancoId || "-") === tbc)).sort((a, b) => a.venc.localeCompare(b.venc));
+  $("listaTodas").innerHTML = todas.length ? todas.map(linhaConta).join("") : vazio(7, tb || tc !== "*" || tbc !== "*" ? "Nenhuma conta com esses filtros." : "Nenhuma conta a pagar. 🎉");
+  const orc = orcamentos(m);
+  $("gOrcamento").innerHTML = orc.length ? orc.map(({ c, g, pct }) => `<div class="orc"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.icone)} ${esc(c.nome)}</span>
+    <span><b>${fmt(g)}</b> de ${fmt(c.limite)} · ${pct.toFixed(0)}%</span></div>
+    <div class="barra" role="progressbar" aria-label="Orçamento de ${esc(c.nome)}" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div class="${pct >= 100 ? "estourou" : pct >= 80 ? "alto" : ""}" style="width:${Math.min(100, pct)}%"></div></div></div>`).join("")
+    : `<div class="vazio">Defina um orçamento por mês nas categorias (Contas a pagar › 🏷️ Minhas categorias).</div>`;
+  $("gLojas").innerHTML = barrasH(gastosPorLoja(m).slice(0, 8).map(([loja, v, n]) => [loja, v, `${n} compra(s)`]),
+    "Importe notas fiscais ou preencha a loja no 📎 das contas para ver onde gastou.");
   const aberto = db.contas.filter(c => !c.paga);
   $("totTodas").textContent = `${aberto.length} conta(s) em aberto · ${fmt(soma(aberto))} a pagar`;
 }
@@ -980,13 +1304,18 @@ function renderRelatorio(m) {
   const l = lancamentosMes(m);
   $("relLista").innerHTML = l.length ? l.map(x => `<tr><td>${dataBR(x.data)}</td><td>${x.tipo}</td><td>${esc(x.desc)}</td><td>${esc(x.grupo)}</td><td>${esc(x.banco)}</td>
     <td class="num ${x.valor < 0 ? "neg" : "pos"}">${fmt(x.valor)}</td><td>${tag(x.sit)}</td></tr>`).join("") : vazio(7, "Nenhum lançamento neste mês.");
+  const lj = gastosPorLoja(m), it = itensComprados(m);
+  $("relLojas").innerHTML = lj.length ? lj.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td class="num">${n}</td><td class="num">${fmt(v)}</td></tr>`).join("")
+    : vazio(3, "Sem lojas neste mês: importe notas fiscais ou preencha a loja no 📎 das contas.");
+  $("relItens").innerHTML = it.length ? it.slice(0, 40).map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.lojas)}</td><td class="num">${x.qtd.toLocaleString("pt-BR")}</td><td class="num">${fmt(x.valor)}</td></tr>`).join("")
+    : vazio(4, "Importe o XML das notas fiscais (ou digite os itens no 📎 da conta) para ver o que comprou.");
 }
 
 // Linha da tabela de contas: usada na tela Contas a pagar e no dashboard
-const linhaConta = c => `<tr>
-    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td>${chipCat(c.catId)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
+const linhaConta = c => { const det = [lojaDe(c) && "🏪 " + lojaDe(c), c.obs, c.anexos?.length && `📎 ${c.anexos.length}`].filter(Boolean).join(" · "); return `<tr>
+    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}${det ? `<br><small class="clipe">${esc(det)}</small>` : ""}</td><td>${chipCat(c.catId)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
     <td class="num">${fmt(c.valor)}</td><td>${tag(statusConta(c))}</td>
-    <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`;
+    <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("detalhes", c.id, "📎", `aria-label="Comprovantes, nota e observação de ${esc(c.desc)}" title="Comprovantes, nota fiscal e observação"`)}${c.cartaoId ? "" : btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`; };
 function renderContas(m) {
   const cm = contasDoMes(m), tot = soma(cm), pago = soma(cm.filter(c => c.paga));
   $("cardsContas").innerHTML = cards([["Total do mês", fmt(tot), `${cm.length} conta(s)`], ["Já pago", fmt(pago)], ["Falta pagar", fmt(round2(tot - pago))],
@@ -1015,8 +1344,9 @@ function renderContas(m) {
   totalPrevia();
   // categorias
   $("listaCats").innerHTML = db.cats.length ? db.cats.map(c => `<tr><td class="cat-ed"><input type="color" data-cor="${c.id}" value="${esc(c.cor)}" aria-label="Cor da categoria ${esc(c.nome)}"><input data-icone="${c.id}" value="${esc(c.icone)}" maxlength="4" aria-label="Ícone da categoria ${esc(c.nome)}"><input data-cat="${c.id}" value="${esc(c.nome)}" maxlength="40" aria-label="Nome da categoria"></td>
+    <td><input data-limite="${c.id}" type="number" min="0" step="0.01" value="${c.limite || ""}" placeholder="sem limite" style="width:9em" aria-label="Orçamento por mês de ${esc(c.nome)}"></td>
     <td class="num">${db.contas.filter(x => x.catId === c.id).length}</td><td class="acoes">${btn("excluirCat", c.id, "🗑", `aria-label="Excluir categoria ${esc(c.nome)}"`)}</td></tr>`).join("")
-    : vazio(3, "Nenhuma categoria. Adicione acima.");
+    : vazio(4, "Nenhuma categoria. Adicione acima.");
 }
 function totalPrevia() { $("totPrevia").textContent = fmt(soma(previa)); $("btCriarLote").textContent = `Criar ${previa.length} conta(s)`; }
 
@@ -1034,8 +1364,48 @@ function renderReceb(m) {
     <td class="acoes">${btn("receber", r.id, r.recebido ? "↩️ Desfazer" : "✅ Recebi")}${btn("editarReceb", r.id, "✏️", `aria-label="Editar entrada"`)}${btn("excluirReceb", r.id, "🗑", `aria-label="Excluir entrada"`)}</td></tr>`).join("")
     : vazio(7, "Nenhuma entrada prevista neste mês.");
   $("listaPlats").innerHTML = db.plats.map(p => `<tr><td class="cat-ed"><input type="color" data-cor="${p.id}" value="${esc(p.cor)}" aria-label="Cor da fonte ${esc(p.nome)}"><input data-icone="${p.id}" value="${esc(p.icone)}" maxlength="4" aria-label="Ícone da fonte ${esc(p.nome)}"><input data-plat="${p.id}" value="${esc(p.nome)}" maxlength="40" aria-label="Nome da fonte"></td>
+    <td><input data-lembrete="${p.id}" type="number" min="1" max="31" value="${p.lembrete || ""}" placeholder="—" style="width:5em" aria-label="Dia do lembrete mensal de ${esc(p.nome)}"></td>
     <td class="num">${db.receb.filter(r => r.origem === p.nome).length}</td><td class="acoes">${btn("excluirPlat", p.id, "🗑", `aria-label="Excluir fonte ${esc(p.nome)}"`)}</td></tr>`).join("");
   if (!editando) { const v = $("selPlat").value; $("selPlat").innerHTML = db.plats.map(p => `<option value="${esc(p.nome)}">${esc(p.icone)} ${esc(p.nome)}</option>`).join(""); if (v) $("selPlat").value = v; }
+}
+
+function renderCartoes(m) {
+  const doMes = db.compras.flatMap(parcelas).filter(p => p.ym === m).sort((a, b) => a.compra.data.localeCompare(b.compra.data));
+  $("cardsCartoes").innerHTML = db.cartoes.length ? cards(db.cartoes.map(c => {
+    const f = soma(doMes.filter(p => p.compra.cartaoId === c.id)), usado = limiteUsado(c);
+    return [`💳 ${esc(c.nome)}`, fmt(f), `fatura de ${MESES[+m.slice(5) - 1]} · vence ${dataBR(vencFatura(c, m))}${c.limite ? ` · disponível ${fmt(round2(c.limite - usado))}` : ""}`];
+  })) : "";
+  $("tituloFatura").textContent = `Compras nas faturas de ${nomeMes(m)}`;
+  $("listaCompras").innerHTML = doMes.length ? doMes.map(p => { const cp = p.compra, c = db.cartoes.find(x => x.id === cp.cartaoId); return `<tr>
+    <td>${dataBR(cp.data)}</td><td>${esc(c?.nome)}</td><td>${esc(cp.desc)}</td><td>${chipCat(cp.catId)}</td><td>${cp.parcelas > 1 ? `${p.n}/${cp.parcelas}` : "à vista"}</td>
+    <td class="num">${fmt(p.valor)}</td><td class="acoes">${btn("excluirCompra", cp.id, "🗑", `aria-label="Excluir compra ${esc(cp.desc)}"`)}</td></tr>`; }).join("")
+    + `<tr><td colspan="5"><b>Total</b></td><td class="num"><b>${fmt(soma(doMes))}</b></td><td></td></tr>`
+    : vazio(7, db.cartoes.length ? "Nenhuma compra nas faturas deste mês. Use ◀ ▶ para ver outros meses." : "Cadastre seu cartão em “💳 Meus cartões”, abaixo.");
+  $("listaCartoes").innerHTML = db.cartoes.length ? db.cartoes.map(c => { const aberta = faturaDe(c, hoje()); return `<tr>
+    <td>💳 ${esc(c.nome)}<br><small class="clipe">paga pela conta ${esc(nomeBanco(c.bancoId))}</small></td><td>dia ${c.fecha} / dia ${c.vence}</td>
+    <td class="num">${fmt(soma(db.compras.filter(cp => cp.cartaoId === c.id).flatMap(parcelas).filter(p => p.ym === aberta)))}</td>
+    <td class="num">${fmt(limiteUsado(c))}${c.limite ? ` de ${fmt(c.limite)}` : ""}</td>
+    <td class="acoes">${btn("excluirCartao", c.id, "🗑", `aria-label="Excluir cartão ${esc(c.nome)}"`)}</td></tr>`; }).join("")
+    : vazio(5, "Nenhum cartão cadastrado.");
+}
+
+function renderAnual() {
+  const ano = $("ano").value || hoje().slice(0, 4), meses = Array.from({ length: 12 }, (_, i) => `${ano}-${String(i + 1).padStart(2, "0")}`);
+  const dados = meses.map(m => ({ m, e: soma(recebDoMes(m)), s: soma(contasDoMes(m)) }));
+  const E = soma(dados, d => d.e), S = soma(dados, d => d.s), comMov = dados.filter(d => d.e || d.s).length || 1;
+  const res = v => `<span class="${v < 0 ? "neg" : "pos"}">${fmt(round2(v))}</span>`;
+  $("cardsAnual").innerHTML = cards([["Entradas no ano", fmt(E)], ["Saídas no ano", fmt(S)], ["Resultado do ano", res(E - S)], ["Média de saídas por mês", fmt(round2(S / comMov)), `${comMov} mês(es) com movimento`]]);
+  let acc = 0;
+  $("anualMeses").innerHTML = dados.map(d => `<tr><td>${MESES_LONGOS[+d.m.slice(5) - 1]}</td><td class="num">${fmt(d.e)}</td><td class="num">${fmt(d.s)}</td><td class="num">${res(d.e - d.s)}</td><td class="num">${res(acc = round2(acc + d.e - d.s))}</td></tr>`).join("")
+    + `<tr><td><b>Total</b></td><td class="num"><b>${fmt(E)}</b></td><td class="num"><b>${fmt(S)}</b></td><td class="num"><b>${res(E - S)}</b></td><td></td></tr>`;
+  const contasAno = db.contas.filter(c => c.venc.startsWith(ano)), cats = agrupar(contasAno, c => nomeCat(c.catId), () => false);
+  $("anualCats").innerHTML = cats.length ? `<thead><tr><th>Categoria</th>${MESES.map(x => `<th class="num">${x}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>`
+    + cats.map(([k, tot]) => `<tr><td>${esc(k)}</td>${meses.map(m => { const v = soma(contasAno.filter(c => nomeCat(c.catId) === k && c.venc.startsWith(m))); return `<td class="num">${v ? fmt(v) : "—"}</td>`; }).join("")}<td class="num"><b>${fmt(tot)}</b></td></tr>`).join("") + "</tbody>"
+    : `<tbody>${vazio(1, "Nenhuma saída neste ano.")}</tbody>`;
+  const fontes = agrupar(db.receb.filter(r => r.data.startsWith(ano)), r => r.origem, r => r.recebido);
+  $("anualFontes").innerHTML = fontes.length ? fontes.map(([k, p, r]) => `<tr><td>${chipPlat(k)}</td><td class="num">${fmt(p)}</td><td class="num"><small>recebido ${fmt(r)}</small></td></tr>`).join("") : vazio(3, "Nenhuma entrada neste ano.");
+  const lojas = gastosPorLoja(ano).slice(0, 12);
+  $("anualLojas").innerHTML = lojas.length ? lojas.map(([k, v, n]) => `<tr><td>${esc(k)}</td><td class="num">${n} compra(s)</td><td class="num">${fmt(v)}</td></tr>`).join("") : vazio(3, "Sem lojas registradas neste ano.");
 }
 
 function renderBancos() {
@@ -1128,6 +1498,10 @@ function renderConfig() {
     <button type="button" data-bloco="${k}" data-mover="-1" ${i ? "" : "disabled"} aria-label="Subir ${BLOCOS[k]}">▲</button><button type="button" data-bloco="${k}" data-mover="1" ${i < o.length - 1 ? "" : "disabled"} aria-label="Descer ${BLOCOS[k]}">▼</button></li>`).join("");
   const ub = c.ultimoBackup;
   $("infoBackup").innerHTML = ub ? `Último: ${new Date(ub.quando).toLocaleString("pt-BR")} · pasta: <code>${esc(ub.pasta)}</code>` : "Nenhum backup automático feito ainda.";
+  $("infoPin").textContent = c.pin ? "🔒 PIN ligado: o app pede o PIN ao abrir." : "Sem PIN: qualquer pessoa com acesso a este aparelho vê suas contas.";
+  $("lblPinAtual").hidden = !c.pin; $("btTirarPin").hidden = !c.pin; $("btBloquear").hidden = !c.pin;
+  $("infoSync").innerHTML = c.pastaSync ? `🔄 Ligada · pasta: <code>${esc(c.pastaSync)}</code>${c.ultimaSync ? ` · última: ${new Date(c.ultimaSync).toLocaleString("pt-BR")}` : ""}` : "Desligada.";
+  $("btSyncAgora").hidden = $("btSyncDesligar").hidden = !c.pastaSync;
 }
 
 /* ---------- cadastros ---------- */
@@ -1144,7 +1518,7 @@ function iniciarEdicao(tipo, id) {
   if (tipo === "conta") {
     const c = db.contas.find(x => x.id === id), f = $("fConta");
     modoConta = "uma"; render();
-    f.desc.value = c.desc; f.valor.value = c.valor; f.venc.value = c.venc; f.catId.value = c.catId || ""; f.bancoId.value = c.bancoId || "";
+    f.desc.value = c.desc; f.valor.value = c.valor; f.venc.value = c.venc; f.catId.value = c.catId || ""; f.bancoId.value = c.bancoId || ""; f.obs.value = c.obs || "";
     $("btConta").textContent = "Salvar alteração"; $("cancConta").hidden = false; f.desc.focus();
   } else {
     const r = db.receb.find(x => x.id === id), f = $("fReceb");
@@ -1160,7 +1534,8 @@ function fimEdicao() {
 }
 
 aoEnviar("fConta", d => {
-  const dados = { desc: d.desc.trim(), valor: round2(+d.valor), venc: d.venc, catId: d.catId || null, bancoId: d.bancoId || null };
+  const dados = { desc: d.desc.trim(), valor: round2(+d.valor), venc: d.venc, catId: d.catId || null, bancoId: d.bancoId || null, obs: d.obs.trim() };
+  aprender(dados.desc, dados.catId);
   if (editando?.tipo === "conta") {
     const c = db.contas.find(c => c.id === editando.id), fx = c.fixaId && db.fixas.find(f => f.id === c.fixaId);
     Object.assign(c, dados);
@@ -1218,7 +1593,8 @@ aoEnviar("fPlatNova", d => {
   db.plats.push({ id: uid(), nome, cor: CORES_CAT[db.plats.length % CORES_CAT.length], icone: "🛍️" }); salvar("plats"); toast("🛍️ Fonte adicionada");
 });
 $("listaPlats").addEventListener("change", e => {
-  const { cor, icone, plat } = e.target.dataset;
+  const { cor, icone, plat, lembrete } = e.target.dataset;
+  if (lembrete) { const d = parseInt(e.target.value); achar("plats", lembrete).lembrete = d >= 1 && d <= 31 ? d : null; salvar("plats"); render(); toast("🔔 Lembrete atualizado"); return; }
   if (cor && /^#[0-9a-f]{6}$/i.test(e.target.value)) { achar("plats", cor).cor = e.target.value; salvar("plats"); render(); return; }
   if (icone) { achar("plats", icone).icone = e.target.value.trim() || "🛍️"; salvar("plats"); render(); return; }
   if (!plat) return;
@@ -1228,11 +1604,12 @@ $("listaPlats").addEventListener("change", e => {
   x.nome = novo; salvar("plats", "receb"); render(); toast("🛍️ Fonte renomeada");
 });
 // "➕ Criar nova categoria…" no campo Categoria abre o quadro de categorias (o Electron não tem prompt())
-let catPara = null;
+let catPara = null, telaCat = null;
 document.addEventListener("change", e => {
   const s = e.target;
   if (!s.classList?.contains("selCat") || s.value !== "__nova") return;
-  s.value = ""; catPara = s;
+  s.value = ""; catPara = s; telaCat = tela;
+  if (tela !== "contas") irPara("contas"); // o quadro de categorias fica na tela de contas
   $("boxCats").open = true; $("boxCats").scrollIntoView({ behavior: "smooth", block: "center" });
   $("fCatNova").nome.focus();
 });
@@ -1242,10 +1619,135 @@ aoEnviar("fCatNova", d => {
   const id = uid();
   db.cats.push({ id, nome, cor: CORES_CAT[db.cats.length % CORES_CAT.length], icone: "🏷️" }); salvar("cats"); toast("🏷️ Categoria adicionada");
   // veio do campo Categoria de um cadastro: já seleciona a nova e volta para lá
-  if (catPara) { const s = catPara; catPara = null; setTimeout(() => { s.value = id; s.scrollIntoView({ behavior: "smooth", block: "center" }); s.focus(); }); }
+  if (catPara) { const s = catPara, volta = telaCat; catPara = null; setTimeout(() => { if (volta !== tela) irPara(volta); s.value = id; s.scrollIntoView({ behavior: "smooth", block: "center" }); s.focus(); }); }
 });
+// Categoria aprendida: ao digitar a descrição, sugere a categoria usada antes para ela
+["fConta", "fLote", "fCompra"].forEach(id => $(id).desc.addEventListener("change", e => {
+  const f = e.target.form, s = sugerirCat(e.target.value);
+  if (s && !f.catId.value) { f.catId.value = s; toast(`🏷️ Categoria sugerida: ${nomeCat(s)}`); }
+}));
+
+/* ---------- cartões ---------- */
+aoEnviar("fCartao", d => {
+  const fecha = parseInt(d.fecha), vence = parseInt(d.vence);
+  if (!(fecha >= 1 && fecha <= 31 && vence >= 1 && vence <= 31)) { alert("Dias de fechamento e vencimento vão de 1 a 31."); return false; }
+  db.cartoes.push({ id: uid(), nome: d.nome.trim(), fecha, vence, limite: round2(+d.limite) || null, bancoId: d.bancoId || null });
+  salvar("cartoes"); toast("💳 Cartão adicionado");
+});
+aoEnviar("fCompra", d => {
+  const c = achar("cartoes", d.cartaoId);
+  if (!c) { alert("Cadastre um cartão primeiro (em “💳 Meus cartões”)."); return false; }
+  const cp = { id: uid(), cartaoId: c.id, desc: d.desc.trim(), catId: d.catId || null, valor: round2(+d.valor), data: d.data, parcelas: Math.min(48, Math.max(1, parseInt(d.parcelas) || 1)) };
+  db.compras.push(cp); aprender(cp.desc, cp.catId);
+  salvar("compras"); sincronizarFaturas();
+  $("mes").value = faturaDe(c, cp.data);
+  toast(`💳 Compra lançada na fatura de ${nomeMes(faturaDe(c, cp.data))}`);
+  setTimeout(() => { $("fCompra").cartaoId.value = c.id; }); // continua no mesmo cartão
+});
+
+/* ---------- nota fiscal: importar XML ---------- */
+async function importarNotaXml(arq) {
+  const txt = await lerTexto(arq), n = parseNFe(txt);
+  if (!n || !n.total) return `“${arq.name}”: não é o XML de uma nota fiscal.`;
+  if (n.chave && db.contas.some(c => c.nota?.chave === n.chave)) return `${n.loja}: esta nota já foi importada.`;
+  // conta já lançada com o mesmo valor em até 3 dias (ex.: veio do extrato) recebe a nota em vez de duplicar
+  let c = db.contas.find(x => !x.nota?.chave && x.valor === n.total && Math.abs(dias(x.venc, n.data)) <= 3);
+  const nota = { loja: n.loja, cnpj: n.cnpj, cidade: n.cidade, itens: n.itens, chave: n.chave, modelo: n.modelo, url: n.url };
+  if (c) c.nota = { ...c.nota, ...nota };
+  else { c = { id: uid(), desc: n.loja || "Compra com nota", valor: n.total, venc: n.data || hoje(), paga: true, catId: sugerirCat(n.loja), bancoId: null, nota }; db.contas.push(c); }
+  const id = uid();
+  await guardarAnexo(id, arq);
+  (c.anexos ||= []).push({ id, nome: arq.name, tipo: "text/xml" });
+  return `${n.loja}: ${fmt(n.total)} com ${n.itens.length} item(ns)${c.nota && c.desc !== n.loja ? ` (ligada à conta “${c.desc}”)` : ""}.`;
+}
+$("arqNota").addEventListener("change", async e => {
+  const msgs = [];
+  for (const arq of e.target.files) { try { msgs.push(await importarNotaXml(arq)); } catch (err) { msgs.push(`“${arq.name}”: ${err.message}`); } }
+  salvar("contas"); e.target.value = ""; render();
+  alert("🧾 Notas fiscais\n\n" + msgs.join("\n"));
+});
+
+/* ---------- janela de detalhes da conta (📎) ---------- */
+let dlgId = null, dlgItensTxt = "";
+const itensTexto = itens => (itens || []).map(i => `${i.desc}${i.qtd > 1 ? ` (${i.qtd.toLocaleString("pt-BR")} ${i.un || "un"})` : ""}; ${i.valor.toFixed(2).replace(".", ",")}`).join("\n");
+function parseItens(txt) {
+  return txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.lastIndexOf(";"), valor = i >= 0 ? parseValor(l.slice(i + 1)) : NaN;
+    return { desc: (i >= 0 ? l.slice(0, i) : l).trim(), qtd: 1, valor: isNaN(valor) ? 0 : valor };
+  });
+}
+function renderDlgNota(c) {
+  const n = c.nota || {};
+  $("dlgNota").innerHTML = [n.modelo && `${n.modelo}${n.cidade ? " · " + esc(n.cidade) : ""}`, n.cnpj && `CNPJ ${fmtCnpj(n.cnpj)}`,
+    n.chave && `Chave <code style="font-size:.75rem">${esc(n.chave)}</code>`,
+    n.url && `<a href="${esc(n.url)}" target="_blank" rel="noopener">Ver a nota no site da SEFAZ</a>`,
+    n.itens?.length && `Total dos itens: ${fmt(soma(n.itens))}`].filter(Boolean).join(" · ");
+}
+async function renderDlgAnexos(c) {
+  const ul = $("dlgAnexos");
+  ul.querySelectorAll("img").forEach(i => URL.revokeObjectURL(i.src));
+  if (!c.anexos?.length) { ul.innerHTML = `<li><span class="hint" style="margin:0">Nenhum arquivo anexado.</span></li>`; return; }
+  const itens = await Promise.all(c.anexos.map(async a => {
+    const blob = await lerAnexo(a.id).catch(() => null);
+    const mini = blob && a.tipo.startsWith("image/") ? `<img src="${URL.createObjectURL(blob)}" alt="">` : `<span style="font-size:1.6rem" aria-hidden="true">${a.tipo.includes("pdf") ? "📄" : "🧾"}</span>`;
+    return `<li>${mini}<span title="${esc(a.nome)}">${esc(a.nome)}${blob ? "" : " <small class='neg'>(arquivo não está neste aparelho)</small>"}</span>
+      ${blob ? `<button type="button" data-abrir="${a.id}">Abrir</button>` : ""}<button type="button" data-tirar="${a.id}" aria-label="Remover ${esc(a.nome)}">🗑</button></li>`;
+  }));
+  ul.innerHTML = itens.join("");
+}
+function abrirDetalhes(id) {
+  const c = achar("contas", id); dlgId = id;
+  $("dlgTitulo").textContent = `📎 ${c.desc} — ${fmt(c.valor)}`;
+  $("dlgObs").value = c.obs || ""; $("dlgLoja").value = lojaDe(c);
+  $("dlgItens").value = dlgItensTxt = itensTexto(c.nota?.itens);
+  renderDlgNota(c); renderDlgAnexos(c);
+  $("dlgConta").showModal();
+}
+$("dlgArq").addEventListener("change", async e => {
+  const c = achar("contas", dlgId), avisos = [];
+  for (const arq of e.target.files) {
+    const id = uid(), tipo = arq.type || (/\.xml$/i.test(arq.name) ? "text/xml" : "application/octet-stream");
+    try { await guardarAnexo(id, arq); } catch (err) { alert(`Não consegui guardar “${arq.name}”: ${err.message}`); continue; }
+    (c.anexos ||= []).push({ id, nome: arq.name, tipo });
+    if (/xml/.test(tipo)) {
+      const n = parseNFe(await lerTexto(arq));
+      if (n) { c.nota = { ...c.nota, loja: n.loja, cnpj: n.cnpj, cidade: n.cidade, itens: n.itens, chave: n.chave, modelo: n.modelo, url: n.url };
+        $("dlgLoja").value = n.loja; $("dlgItens").value = dlgItensTxt = itensTexto(n.itens); avisos.push(`🧾 Nota lida: ${n.loja}, ${n.itens.length} item(ns), total ${fmt(n.total)}.`); }
+    } else if (tipo.startsWith("image/")) {
+      const q = infoQR(await lerQR(arq) || "");
+      if (q) { c.nota = { ...c.nota, ...q }; avisos.push(`📷 QR Code do cupom lido (${q.modelo}, CNPJ ${fmtCnpj(q.cnpj)}).${q.url ? " Use “Ver a nota no site da SEFAZ” para ver loja e itens." : ""}`); }
+    }
+  }
+  e.target.value = ""; salvar("contas"); renderDlgNota(c); renderDlgAnexos(c);
+  if (avisos.length) toast(avisos.join(" "));
+});
+$("dlgAnexos").addEventListener("click", async e => {
+  const c = achar("contas", dlgId), ab = e.target.closest("[data-abrir]"), ti = e.target.closest("[data-tirar]");
+  if (ab) {
+    const a = c.anexos.find(x => x.id === ab.dataset.abrir), blob = await lerAnexo(a.id);
+    if (cap?.Filesystem) { // celular: não abre blob em outra janela; grava em Documentos
+      const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(blob); });
+      try { await cap.Filesystem.writeFile({ path: "Minhas Contas/" + a.nome, data: b64, directory: "DOCUMENTS", recursive: true }); toast("💾 Salvo em Documentos › Minhas Contas › " + a.nome); }
+      catch (err) { alert("Não consegui salvar: " + err.message); }
+    } else { const url = URL.createObjectURL(blob); window.open(url, "_blank"); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+  }
+  if (ti) {
+    const a = c.anexos.find(x => x.id === ti.dataset.tirar);
+    if (!confirm(`Remover “${a.nome}” desta conta?`)) return;
+    c.anexos = c.anexos.filter(x => x !== a); await apagarAnexo(a.id); salvar("contas"); renderDlgAnexos(c); render();
+  }
+});
+$("dlgSalvar").addEventListener("click", () => {
+  const c = achar("contas", dlgId), loja = $("dlgLoja").value.trim();
+  c.obs = $("dlgObs").value.trim();
+  const itens = $("dlgItens").value === dlgItensTxt ? c.nota?.itens || [] : parseItens($("dlgItens").value); // sem mudança no texto: mantém as quantidades do XML
+  if (loja || itens.length || c.nota) c.nota = { ...c.nota, loja, itens };
+  salvar("contas"); $("dlgConta").close(); render(); toast("📎 Detalhes salvos");
+});
+
 $("listaCats").addEventListener("change", e => {
-  const { cor, icone } = e.target.dataset;
+  const { cor, icone, limite } = e.target.dataset;
+  if (limite) { const v = round2(+e.target.value); achar("cats", limite).limite = v > 0 ? v : null; salvar("cats"); render(); toast("🎯 Orçamento atualizado"); return; }
   if (cor && /^#[0-9a-f]{6}$/i.test(e.target.value)) { achar("cats", cor).cor = e.target.value; salvar("cats"); render(); return; }
   if (icone) { achar("cats", icone).icone = e.target.value.trim() || "🏷️"; salvar("cats"); render(); return; }
   const id = e.target.dataset.cat; if (!id) return;
@@ -1340,8 +1842,9 @@ $("fImport").addEventListener("submit", async e => {
   const novas = linhas.filter(l => !existentes.has(chave(bancoId, l)));
   novas.forEach(l => db.extrato.push({ id: uid(), bancoId, ...l, conc: null }));
   salvar("extrato");
+  const auto = autoConciliar();
   $("msgImport").textContent = linhas.length
-    ? `${novas.length} lançamento(s) importado(s)${linhas.length - novas.length ? `, ${linhas.length - novas.length} já existia(m)` : ""}.`
+    ? `${novas.length} lançamento(s) importado(s)${linhas.length - novas.length ? `, ${linhas.length - novas.length} já existia(m)` : ""}${auto ? ` · ⚡ ${auto} conciliado(s) automaticamente` : ""}.`
     : "Nenhum lançamento reconhecido no arquivo. Confira o formato.";
   f.arq.value = "";
   render();
@@ -1369,7 +1872,32 @@ const ACOES = {
   receber: id => { const r = achar("receb", id); r.recebido = !r.recebido; salvar("receb"); toast(r.recebido ? "✅ Entrada recebida" : "↩️ Recebimento desfeito"); },
   editarConta: id => iniciarEdicao("conta", id),
   editarReceb: id => iniciarEdicao("receb", id),
-  excluirConta: id => { if (!confirm("Excluir esta conta?")) return; remover("contas", id); soltarExtrato(id); salvar("contas"); },
+  excluirConta: id => {
+    const c = achar("contas", id);
+    if (c.cartaoId && !c.paga) { alert("Esta é a fatura do cartão: ela some sozinha quando não tiver compras. Exclua as compras na tela 💳 Cartões de crédito."); return; }
+    if (!confirm("Excluir esta conta?" + (c.anexos?.length ? ` Os ${c.anexos.length} comprovante(s) anexado(s) também serão apagados.` : ""))) return;
+    (c.anexos || []).forEach(a => apagarAnexo(a.id));
+    remover("contas", id); soltarExtrato(id); salvar("contas");
+  },
+  detalhes: id => abrirDetalhes(id),
+  lancarFonte: id => {
+    const p = achar("plats", id), m = hoje().slice(0, 7), f = $("fReceb");
+    $("mes").value = m; irPara("receb");
+    f.origem.value = p.nome; f.data.value = diaNoMes(m, p.lembrete); f.desc.value = `${p.nome} de ${MESES_LONGOS[+m.slice(5) - 1]}`;
+    setTimeout(() => f.valor.focus());
+  },
+  autoConciliar: () => { const n = autoConciliar(); toast(n ? `⚡ ${n} lançamento(s) conciliado(s) automaticamente` : "Nenhum lançamento com um único par certo para conciliar sozinho"); },
+  excluirCompra: id => {
+    const cp = achar("compras", id);
+    if (!confirm(`Excluir a compra “${cp.desc}” (${fmt(cp.valor)}${cp.parcelas > 1 ? ` em ${cp.parcelas}x` : ""})? Todas as parcelas saem das faturas.`)) return;
+    remover("compras", id); salvar("compras"); sincronizarFaturas();
+  },
+  excluirCartao: id => {
+    const n = db.compras.filter(cp => cp.cartaoId === id).length;
+    if (n) { alert(`Este cartão tem ${n} compra(s). Exclua as compras antes.`); return; }
+    if (!confirm("Excluir este cartão?")) return;
+    remover("cartoes", id); salvar("cartoes");
+  },
   excluirReceb: id => { if (!confirm("Excluir esta entrada?")) return; remover("receb", id); soltarExtrato(id); salvar("receb"); },
   excluirPlat: id => {
     const x = achar("plats", id), n = db.receb.filter(r => r.origem === x.nome).length;
@@ -1430,10 +1958,8 @@ const ACOES = {
   aporte: id => mover(id, 1),
   resgate: id => mover(id, -1),
   conciliar: id => {
-    const l = achar("extrato", id), [tipo, alvoId] = $("cand-" + id).value.split(":");
-    const conc = { tipo, id: alvoId }, i = alvo(conc);
-    conc.antes = { ok: i[campoOk(conc)], bancoId: i.bancoId ?? null };
-    i[campoOk(conc)] = true; i.bancoId = l.bancoId; l.conc = conc;
+    const [tipo, alvoId] = $("cand-" + id).value.split(":");
+    ligar(achar("extrato", id), tipo, alvoId);
     salvar("extrato", "contas", "receb"); toast("🔗 Conciliado");
   },
   desconciliar: id => {
@@ -1445,7 +1971,7 @@ const ACOES = {
   },
   criarLanc: id => {
     const l = achar("extrato", id), v = Math.abs(l.valor), novo = uid();
-    if (l.valor < 0) db.contas.push({ id: novo, desc: l.desc || "Débito do extrato", valor: v, venc: l.data, paga: true, bancoId: l.bancoId, catId: null });
+    if (l.valor < 0) db.contas.push({ id: novo, desc: l.desc || "Débito do extrato", valor: v, venc: l.data, paga: true, bancoId: l.bancoId, catId: sugerirCat(l.desc) });
     else db.receb.push({ id: novo, origem: "Outra", desc: l.desc, valor: v, data: l.data, recebido: true, bancoId: l.bancoId });
     l.conc = { tipo: l.valor < 0 ? "conta" : "receb", id: novo, criado: true };
     salvar("extrato", "contas", "receb"); toast("🔗 Lançamento criado e conciliado");
@@ -1464,13 +1990,23 @@ document.addEventListener("click", e => {
 // tooltip dos gráficos
 document.addEventListener("mouseover", e => { const t = e.target.closest("[data-tip]"); $("tip").hidden = !t; if (t) $("tip").textContent = t.dataset.tip; });
 document.addEventListener("mousemove", e => { if (!$("tip").hidden) { $("tip").style.left = Math.min(e.clientX + 14, innerWidth - 220) + "px"; $("tip").style.top = e.clientY + 14 + "px"; } });
-["fBusca", "fCat", "fStatus", "soPend", "todasPagas", "mes"].forEach(id => $(id).addEventListener("input", render));
+["fBusca", "fCat", "fStatus", "soPend", "todasPagas", "todasBusca", "todasCat", "todasBanco", "mes"].forEach(id => $(id).addEventListener("input", render));
 $("mesAnt").addEventListener("click", () => mudarMes(-1));
 $("mesProx").addEventListener("click", () => mudarMes(1));
 $("mesHoje").addEventListener("click", () => { $("mes").value = hoje().slice(0, 7); render(); });
 
 /* ---------- relatório ---------- */
-$("btImprimir").addEventListener("click", () => window.print());
+// PC: salva PDF direto; navegador: janela de impressão (escolha "Salvar como PDF"); celular: não há impressão
+function imprimir(nome) {
+  if (desk?.salvarPdf) return desk.salvarPdf(nome).then(p => p && toast("📄 PDF salvo")).catch(e => alert("Não consegui gerar o PDF: " + e.message));
+  if (cap) return alert("No celular não dá para gerar PDF. Use o app do computador, ou exporte a planilha (CSV) no Relatório do mês.");
+  window.print();
+}
+$("btImprimir").addEventListener("click", () => imprimir(`relatorio-${mesAtual()}`));
+$("btPdfAnual").addEventListener("click", () => imprimir(`relatorio-anual-${$("ano").value}`));
+$("anoAnt").addEventListener("click", () => { $("ano").value = +$("ano").value - 1; renderAnual(); });
+$("anoProx").addEventListener("click", () => { $("ano").value = +$("ano").value + 1; renderAnual(); });
+$("ano").addEventListener("input", () => { if (/^\d{4}$/.test($("ano").value)) renderAnual(); });
 $("btCsv").addEventListener("click", () => {
   const cel = v => `"${String(v).replace(/"/g, '""')}"`;
   const linhas = [["Data", "Tipo", "Descrição", "Categoria/Fonte", "Banco", "Valor", "Situação"],
@@ -1521,22 +2057,166 @@ $("btAbrirBackups").addEventListener("click", () => desk.abrirPasta(db.cfg.ultim
 $("chkNotificar").addEventListener("change", e => { db.cfg.notificar = e.target.checked; salvar("cfg"); });
 $("chkLogin").addEventListener("change", async e => { e.target.checked = await desk.abrirComWindows(e.target.checked); });
 
+/* ---------- PIN ---------- */
+async function hashPin(pin, sal) {
+  const dados = new TextEncoder().encode(sal + ":" + pin);
+  if (crypto.subtle) return [...new Uint8Array(await crypto.subtle.digest("SHA-256", dados))].map(b => b.toString(16).padStart(2, "0")).join("");
+  // shortcut: sem crypto.subtle (página fora de contexto seguro) usa FNV-1a; fraco, mas o PIN só protege a tela
+  let h = 2166136261; for (const b of dados) h = Math.imul(h ^ b, 16777619) >>> 0;
+  return "fnv" + h.toString(16);
+}
+const pinConfere = async pin => !!db.cfg.pin && await hashPin(pin, db.cfg.pin.sal) === db.cfg.pin.hash;
+function bloquear() {
+  if (!db.cfg.pin) return;
+  $("dlgConta").open && $("dlgConta").close();
+  $("cadeado").hidden = false; $("pinEntrada").value = ""; $("pinErro").textContent = "";
+  setTimeout(() => $("pinEntrada").focus());
+}
+let errosPin = 0;
+$("fDesbloquear").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (await pinConfere($("pinEntrada").value)) { errosPin = 0; $("cadeado").hidden = true; return; }
+  errosPin++; $("pinEntrada").value = "";
+  if (errosPin >= 5) { // freia tentativas em sequência
+    $("pinErro").textContent = "Muitas tentativas. Aguarde 30 segundos.";
+    e.target.querySelectorAll("button,input").forEach(x => x.disabled = true);
+    setTimeout(() => { errosPin = 0; e.target.querySelectorAll("button,input").forEach(x => x.disabled = false); $("pinErro").textContent = ""; $("pinEntrada").focus(); }, 30000);
+  } else $("pinErro").textContent = "PIN incorreto.";
+});
+$("btEsqueciPin").addEventListener("click", async () => {
+  if (!confirm("Sem o PIN, a única saída é APAGAR os dados deste aparelho e depois restaurar um backup (ou pegar os dados do outro aparelho). Continuar?")) return;
+  if (!confirm("Tem certeza? Os dados deste aparelho serão apagados." + (desk ? " Uma cópia vai para a pasta de backups." : ""))) return;
+  if (desk) await backupAuto();
+  const manter = { pastaBackup: db.cfg.pastaBackup, pastaSync: db.cfg.pastaSync, dispositivo: db.cfg.dispositivo };
+  Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+  carregar(); Object.assign(db.cfg, manter); salvar("cfg"); aplicarVisual(); render();
+  $("cadeado").hidden = true; irPara("config"); toast("PIN removido. Restaure um backup em 💾 Backup.");
+});
+$("fPin").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, d = form(f);
+  if (db.cfg.pin && !(await pinConfere(d.atual))) { alert("O PIN atual não confere."); return; }
+  if (!/^\d{4,8}$/.test(d.novo)) { alert("O novo PIN precisa ter de 4 a 8 números."); return; }
+  if (d.novo !== d.repete) { alert("Os dois campos do novo PIN estão diferentes."); return; }
+  const sal = uid() + uid();
+  db.cfg.pin = { sal, hash: await hashPin(d.novo, sal) }; salvar("cfg");
+  f.reset(); renderConfig(); toast("🔒 PIN salvo");
+});
+$("btTirarPin").addEventListener("click", async () => {
+  if (!(await pinConfere($("fPin").atual.value))) { alert("Digite o PIN atual no primeiro campo para remover."); $("fPin").atual.focus(); return; }
+  db.cfg.pin = null; salvar("cfg"); $("fPin").reset(); renderConfig(); toast("🔓 PIN removido");
+});
+$("btBloquear").addEventListener("click", bloquear);
+let saiuEm = 0; // bloqueia de novo depois de 5 minutos fora do app
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) saiuEm = Date.now();
+  else { if (saiuEm && Date.now() - saiuEm > 5 * 60e3) bloquear(); if (cap) agendarAvisosCelular(); }
+});
+
+/* ---------- sincronização PC ↔ celular ---------- */
+function pacoteSync() {
+  const cfg = { ...db.cfg }; CFG_LOCAL.forEach(k => delete cfg[k]);
+  return JSON.stringify({ versao: 5, salvoEm: new Date().toISOString(), dispositivo: db.cfg.dispositivo, ...db, cfg });
+}
+async function syncEscrever() {
+  if (!desk || !db.cfg.pastaSync) return false;
+  try {
+    const json = pacoteSync();
+    await desk.syncEscrever(db.cfg.pastaSync, json);
+    db.cfg.ultimaSync = JSON.parse(json).salvoEm; salvar("cfg"); renderConfig();
+    return true;
+  } catch (e) { toast("⚠️ Sincronização: " + e.message); return false; }
+}
+// avisarVelho: perguntar também quando o arquivo não é mais novo (quando o usuário escolheu o arquivo à mão)
+async function aplicarSync(txt, avisarVelho) {
+  let d;
+  try { d = JSON.parse(txt); } catch (e) { alert("Arquivo inválido."); return false; }
+  if (!d?.salvoEm || !Array.isArray(d.contas)) { alert("Este arquivo não é da sincronização do Minhas Contas."); return false; }
+  if (d.dispositivo === db.cfg.dispositivo) { if (avisarVelho) toast("Este arquivo foi gravado por este mesmo aparelho."); return false; }
+  const quando = new Date(d.salvoEm).toLocaleString("pt-BR");
+  if (db.cfg.ultimaSync && d.salvoEm <= db.cfg.ultimaSync) {
+    if (!avisarVelho || !confirm(`Estes dados (de ${quando}) não são mais novos que os deste aparelho. Carregar mesmo assim?`)) return false;
+  } else if (!confirm(`Há dados do ${desk ? "celular" : "computador"} salvos em ${quando}.\n\nCarregar e SUBSTITUIR os dados deste aparelho?`)) return false;
+  if (desk) await backupAuto();
+  const local = Object.fromEntries(CFG_LOCAL.map(k => [k, db.cfg[k]]));
+  Object.keys(KEYS).forEach(n => { if (n === "cfg") db.cfg = { ...CFG_PADRAO, ...(d.cfg || {}), ...local }; else if (Array.isArray(d[n])) db[n] = d[n]; });
+  db.cfg.ultimaSync = d.salvoEm;
+  salvar(...Object.keys(KEYS)); clearTimeout(syncT); // não devolve na hora o que acabou de chegar
+  carregar(); aplicarVisual(); render(); toast("🔄 Dados sincronizados");
+  return true;
+}
+async function syncVerificar() {
+  if (!desk || !db.cfg.pastaSync) return;
+  try { const txt = await desk.syncLer(db.cfg.pastaSync); if (txt) await aplicarSync(txt, false); }
+  catch (e) { console.warn("sincronização", e); }
+}
+$("btPastaSync").addEventListener("click", async () => {
+  const p = await desk.escolherPasta(); if (!p) return;
+  db.cfg.pastaSync = p; salvar("cfg");
+  await syncVerificar(); // se o celular já gravou algo lá, oferece carregar antes de sobrescrever
+  if (await syncEscrever()) toast("🔄 Sincronização ligada");
+});
+$("btSyncAgora").addEventListener("click", async () => { await syncVerificar(); if (await syncEscrever()) toast("🔄 Sincronizado"); });
+$("btSyncDesligar").addEventListener("click", () => { db.cfg.pastaSync = null; salvar("cfg"); renderConfig(); toast("Sincronização desligada"); });
+$("btSyncEnviar").addEventListener("click", async () => {
+  const json = pacoteSync(), nome = "minhas-contas-sync.json";
+  try {
+    if (cap?.Filesystem && cap?.Share) {
+      const r = await cap.Filesystem.writeFile({ path: nome, data: json, directory: "CACHE", encoding: "utf8" });
+      await cap.Share.share({ title: "Minhas Contas", files: [r.uri], dialogTitle: "Salve no Google Drive, na pasta do PC" });
+    } else await baixar(nome, json, "application/json");
+    db.cfg.ultimaSync = JSON.parse(json).salvoEm; salvar("cfg");
+  } catch (e) { if (!/cancel/i.test(e.message)) alert("Não consegui enviar: " + e.message); }
+});
+$("arqSync").addEventListener("change", async e => { const a = e.target.files[0]; if (a) await aplicarSync(await a.text(), true); e.target.value = ""; });
+
+/* ---------- avisos no celular (notificações agendadas) ---------- */
+const idNum = s => { let h = 0; for (const ch of s) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return Math.abs(h) % 2147483000 + 1; };
+async function agendarAvisosCelular() {
+  const LN = cap?.LocalNotifications;
+  if (!LN) return;
+  try {
+    const pend = await LN.getPending();
+    if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+    if (!db.cfg.notificar) return;
+    if ((await LN.checkPermissions()).display !== "granted" && (await LN.requestPermissions()).display !== "granted") return;
+    const agora = Date.now(), lista = [];
+    db.contas.filter(c => !c.paga).forEach(c => {
+      [[addDias(c.venc, -db.cfg.alerta), `Vence em ${db.cfg.alerta} dia(s)`], [c.venc, "Vence hoje"]].forEach(([d, txt], i) => {
+        if (i === 0 && !db.cfg.alerta) return;
+        const at = new Date(d + "T09:00:00");
+        if (at > agora && at - agora < 62 * 864e5) lista.push({ id: idNum(c.id + i), title: `🧾 ${c.desc}`, body: `${txt}: ${fmt(c.valor)}`, schedule: { at, allowWhileIdle: true } });
+      });
+    });
+    // lembrete de salário etc.: às 10h de hoje (ou de amanhã, se já passou)
+    const dez = new Date(hoje() + "T10:00:00"); if (dez <= agora) dez.setDate(dez.getDate() + 1);
+    lembretesFontes().forEach(p => lista.push({ id: idNum("fonte" + p.id), title: `${p.icone} Lançar ${p.nome}`, body: "Cadastre o valor deste mês no Minhas Contas.", schedule: { at: dez } }));
+    lista.sort((a, b) => a.schedule.at - b.schedule.at);
+    if (lista.length) await LN.schedule({ notifications: lista.slice(0, 60) }); // o Android limita os alarmes por app
+  } catch (e) { console.warn("avisos do celular", e); }
+}
+
 /* ---------- início ---------- */
 function padroes() {
   if (!$("fConta").venc.value) $("fConta").venc.value = hoje();
   if (!$("fReceb").data.value) $("fReceb").data.value = hoje();
   if (!$("fLote").venc.value) $("fLote").venc.value = hoje();
+  if (!$("fCompra").data.value) $("fCompra").data.value = hoje();
 }
 $("selFonte").innerHTML = Object.keys(FONTES).map(f => `<option style="font-family:'${f}'">${f}</option>`).join("");
 fimEdicao();
 $("mes").value = hoje().slice(0, 7);
+$("ano").value = hoje().slice(0, 4);
 padroes();
 gerarFixas();
+sincronizarFaturas();
 irPara("painel");
+bloquear(); // com PIN, a tela começa trancada
+setTimeout(syncVerificar, 2500); // PC: o celular salvou algo mais novo na pasta do Drive?
 $("fConta").fixa.addEventListener("change", render);
 if (desk) desk.abrirComWindows().then(v => $("chkLogin").checked = v);
 // ao abrir e depois de hora em hora: novas contas fixas, aviso do dia e backup a cada 6 h
-function rotina() { if (gerarFixas()) render(); avisarVencimentos(); if (backupVelho()) backupAuto(); }
+function rotina() { if (gerarFixas()) render(); avisarVencimentos(); agendarAvisosCelular(); if (backupVelho()) backupAuto(); }
 setTimeout(rotina, 1500);
 setInterval(rotina, 3600e3);
 
@@ -1545,8 +2225,11 @@ console.assert(addMeses("2026-01-31", 1) === "2026-02-28" && addMeses("2026-11-1
 console.assert(addDias("2026-12-25", 15) === "2027-01-09", "addDias");
 console.assert(parseValor("-1.234,56") === -1234.56 && parseValor("99.90") === 99.9 && parseValor("R$ 10,00") === 10, "parseValor");
 console.assert(parseData("10/12/2026") === "2026-12-10" && parseData("x") === null, "parseData");
-console.assert(parseCSV("Data;Descrição;Valor\n10/12/2026;Aluguel;-1.500,00").length === 1, "parseCSV");
-console.assert(parseOFX("<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261210120000[-3:BRT]<TRNAMT>-99.90<FITID>A1<MEMO>Internet</STMTTRN>")[0].valor === -99.9, "parseOFX");
+console.assert(parseCSV("Data;Descrição;Valor\n10/12/2026;Aluguel;-1.500,00").linhas.length === 1, "parseCSV");
+console.assert(parseOFX("<OFX><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261210120000[-3:BRT]<TRNAMT>-99.90<FITID>A1<MEMO>Internet</STMTTRN>").linhas[0].valor === -99.9, "parseOFX");
+console.assert((() => { const c = { fecha: 5, vence: 12 }; return faturaDe(c, "2026-12-04") === "2026-12" && faturaDe(c, "2026-12-05") === "2027-01" && vencFatura(c, "2026-12") === "2026-12-12" && vencFatura({ fecha: 25, vence: 3 }, "2026-12") === "2027-01-03"; })(), "faturas");
+console.assert(chaveDesc("PIX ENEL 12/11") === chaveDesc("Pix Enel 10/12"), "chaveDesc");
+console.assert(infoQR("https://www.nfce.fazenda.sp.gov.br/qrcode?p=35261212345678000190650010000012341000012345|2|1|1|ABC")?.cnpj === "12345678000190", "infoQR");
 console.assert(normalizarPix("Telefone", "(11) 98765-4321") === "+5511987654321" && normalizarPix("CPF", "123") === null, "normalizarPix");
 console.assert(diaNoMes("2027-02", 31) === "2027-02-28" && diaNoMes("2026-12", 5) === "2026-12-05", "diaNoMes");
 console.assert(fluxoDiario("1999-02").length === 28 && fluxoDiario("2000-02").length === 29, "fluxoDiario");

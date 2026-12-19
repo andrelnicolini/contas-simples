@@ -44,6 +44,40 @@ ipcMain.handle('backup:abrir', (e, pasta) => {
 });
 
 ipcMain.handle('usuario', () => require('os').userInfo().username);
+
+// Relatórios: salva a tela atual como PDF onde o usuário escolher
+ipcMain.handle('pdf', async (e, nome) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const r = await dialog.showSaveDialog(win, { title: 'Salvar PDF', defaultPath: path.join(app.getPath('documents'), String(nome || 'relatorio') + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, await e.sender.printToPDF({ printBackground: true, pageSize: 'A4', margins: { marginType: 'default' } }));
+  shell.openPath(r.filePath);
+  return r.filePath;
+});
+
+// Sincronização com o celular por uma pasta do Google Drive/OneDrive.
+// O celular pode salvar como "minhas-contas-sync (1).json", então a leitura pega o mais novo de todos.
+const NOME_SYNC = /^minhas-contas-sync.*\.json$/i;
+ipcMain.handle('sync:escrever', (e, pasta, json) => {
+  if (!pastaValida(pasta)) throw new Error('pasta de sincronização indisponível');
+  if (typeof json !== 'string' || json.length > 50e6) throw new Error('dados inválidos');
+  JSON.parse(json);
+  const destino = path.join(pasta, 'minhas-contas-sync.json'), tmp = destino + '.tmp';
+  fs.writeFileSync(tmp, json, 'utf8');
+  fs.renameSync(tmp, destino);
+  return true;
+});
+ipcMain.handle('sync:ler', (e, pasta) => {
+  if (!pastaValida(pasta)) return null;
+  let melhor = null;
+  for (const f of fs.readdirSync(pasta).filter(f => NOME_SYNC.test(f))) {
+    try {
+      const txt = fs.readFileSync(path.join(pasta, f), 'utf8'), d = JSON.parse(txt);
+      if (d && d.salvoEm && (!melhor || d.salvoEm > melhor.salvoEm)) melhor = { salvoEm: d.salvoEm, txt };
+    } catch (err) { /* arquivo pela metade (ainda sincronizando): ignora */ }
+  }
+  return melhor && melhor.txt;
+});
 // Bug do Electron no Windows: depois de alert/confirm os campos param de aceitar digitação até a janela perder e ganhar o foco
 ipcMain.on('refocar', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { w.blur(); w.focus(); } });
 ipcMain.handle('login', (e, ligar) => {
