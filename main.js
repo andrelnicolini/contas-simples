@@ -44,6 +44,8 @@ ipcMain.handle('backup:abrir', (e, pasta) => {
 });
 
 ipcMain.handle('usuario', () => require('os').userInfo().username);
+// Bug do Electron no Windows: depois de alert/confirm os campos param de aceitar digitação até a janela perder e ganhar o foco
+ipcMain.on('refocar', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) { w.blur(); w.focus(); } });
 ipcMain.handle('login', (e, ligar) => {
   if (typeof ligar === 'boolean') app.setLoginItemSettings({ openAtLogin: ligar });
   return app.getLoginItemSettings().openAtLogin;

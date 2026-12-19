@@ -421,12 +421,19 @@ html:not(.desktop) .so-desktop { display: none !important; }
         <label>Arquivo (.ofx ou .csv) <input name="arq" type="file" accept=".ofx,.csv,.txt" required></label>
         <button class="primary">Importar</button>
       </form>
-      <p class="hint">OFX: exporte no app/site do banco. CSV: uma linha por lançamento no formato <code>data;descrição;valor</code> (ex.: <code>10/12/2026;Aluguel;-1500,00</code>). Saídas negativas, entradas positivas.</p>
+      <p class="hint">OFX ou CSV exportado no app/site do banco. O CSV é lido pelo cabeçalho (Data, Descrição/Histórico, Valor ou Crédito/Débito, Saldo); sem cabeçalho, use <code>data;descrição;valor</code> (ex.: <code>10/12/2026;Aluguel;-1500,00</code>). Linhas de “Saldo” não viram lançamentos.</p>
       <p class="hint" id="msgImport"></p>
     </div>
     <div class="panel">
+      <h2>Saldo: banco × app</h2>
+      <table><thead><tr><th>Conta</th><th class="num">Saldo no extrato</th><th class="num">Saldo no app</th><th class="num">Pendentes</th><th class="num">Diferença</th><th></th></tr></thead>
+      <tbody id="listaSaldos"></tbody></table>
+      <p class="hint">Diferença = saldo do extrato − (saldo no app + lançamentos do extrato ainda pendentes). Se sobrar diferença com tudo conciliado, o saldo inicial da conta está errado ou há contas pagas no app que não saíram desse banco. “Igualar” corrige o saldo inicial.</p>
+    </div>
+    <div class="panel">
       <div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Lançamentos do extrato</h2>
-        <label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="soPend" checked> Só pendentes</label></div>
+        <span style="display:flex;align-items:center;gap:10px"><label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="soPend" checked> Só pendentes</label>
+        <button class="acao" data-acao="apagarPendentes">🗑 Apagar pendentes</button></span></div>
       <table><thead><tr><th>Data</th><th>Banco</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
       <tbody id="listaExtrato"></tbody></table>
       <p class="hint">Conciliar liga o lançamento do extrato a uma conta (saída) ou entrada de mesmo valor e a marca como paga/recebida. Sem par? Use “Criar lançamento”.</p>
@@ -542,6 +549,8 @@ const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em 
 const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
+// Depois de cada aviso/confirmação, devolve o foco do teclado à janela (senão os campos ficam travados no Windows)
+if (desk?.refocar) for (const f of ["alert", "confirm"]) { const orig = window[f].bind(window); window[f] = m => { const r = orig(m); desk.refocar(); return r; }; }
 let nomeWindows = ""; // sem nome nas Preferências, a saudação usa o usuário do Windows
 desk?.usuario().then(n => { nomeWindows = n ? n[0].toUpperCase() + n.slice(1) : ""; $("fCfg").nome.placeholder = nomeWindows || "Ex.: Maria"; render(); }).catch(() => {});
 const FONTES_NOVAS = [["Salário", "#2563eb", "💼"], ["Férias", "#0891b2", "🏖️"], ["13º salário", "#7c3aed", "🎁"]];
@@ -568,6 +577,10 @@ function carregar() {
   else if (!db.cfg.fontesV2) FONTES_NOVAS.filter(([n]) => !db.plats.some(x => x.nome === n)) // quem já usava ganha Salário, Férias e 13º uma vez
     .forEach(([nome, cor, icone]) => { const i = db.plats.findIndex(x => x.nome === "Outra"); db.plats.splice(i < 0 ? db.plats.length : i, 0, { id: uid(), nome, cor, icone }); });
   if (!db.cfg.fontesV2) { db.cfg.fontesV2 = true; salvar("cfg"); }
+  // versões antigas importavam linhas "SALDO DO DIA" como lançamento: tira as que não foram conciliadas
+  const nExt = db.extrato.length;
+  db.extrato = db.extrato.filter(l => l.conc || !ehSaldo(l.desc));
+  if (db.extrato.length !== nExt) salvar("extrato");
   // plataformas digitadas em versões antigas viram plataformas cadastradas
   [...new Set(db.receb.map(r => r.origem))].filter(o => o && !db.plats.some(x => x.nome === o))
     .forEach(nome => db.plats.push({ id: uid(), nome, cor: CORES_CAT[db.plats.length % CORES_CAT.length], icone: "💼" }));
@@ -638,11 +651,11 @@ function chipCat(id) {
   const c = db.cats.find(x => x.id === id);
   return c ? `<span class="chip" style="border-color:${esc(c.cor)}"><i class="ponto" style="background:${esc(c.cor)}"></i>${esc(c.icone)} ${esc(c.nome)}</span>` : `<span class="chip">Sem categoria</span>`;
 }
-function saldoBanco(b) {
+function saldoBanco(b, ate = "9999-12-31") { // ate: saldo até essa data (para comparar com o extrato)
   return round2(b.saldoInicial
-    + soma(db.receb.filter(r => r.recebido && r.bancoId === b.id))
-    - soma(db.contas.filter(c => c.paga && c.bancoId === b.id))
-    - soma(db.aplic.filter(a => a.bancoId === b.id), saldoAplic));
+    + soma(db.receb.filter(r => r.recebido && r.bancoId === b.id && r.data <= ate))
+    - soma(db.contas.filter(c => c.paga && c.bancoId === b.id && c.venc <= ate))
+    - soma(db.aplic.filter(a => a.bancoId === b.id), a => soma(a.movs.filter(m => m.data <= ate))));
 }
 const mesAtual = () => $("mes").value;
 const contasDoMes = (m = mesAtual()) => db.contas.filter(c => c.venc.startsWith(m)).sort((a, b) => a.venc.localeCompare(b.venc));
@@ -779,29 +792,74 @@ function barrasH(itens, vazioTxt) {
 
 /* ---------- extrato: leitura de arquivos ---------- */
 function parseValor(s) {
-  s = String(s).trim().replace(/[R$\s"]/g, "");
+  s = String(s ?? "").trim().replace(/[R$\s"]/g, "");
+  const neg = /^\(.*\)$/.test(s) || /D$/i.test(s); // "(50,00)" e "50,00 D" são débitos
+  s = s.replace(/[()]|[DC]$/gi, "");
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  return round2(parseFloat(s));
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); // "1.234" = mil duzentos e trinta e quatro
+  const v = round2(parseFloat(s));
+  return neg ? -Math.abs(v) : v;
 }
 function parseData(s) {
-  s = String(s).trim().replace(/"/g, "");
-  const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+  s = String(s ?? "").trim().replace(/"/g, "");
+  const m = s.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{2}|\d{4})\b/);
+  if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2]}-${m[1]}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 }
-// shortcut: CSV só no formato data;descrição;valor; trocar por um mapeamento de colunas se aparecerem bancos com outro layout
+// Linhas "SALDO ANTERIOR", "SALDO DO DIA"... não são lançamentos: só informam o saldo
+function ehSaldo(desc) { return /^\s*(saldo|s a l d o)\b/i.test(desc || ""); }
+const semAcento = s => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+function dividirCSV(linha, sep) {
+  const out = []; let cur = "", aspas = false;
+  for (const ch of linha) {
+    if (ch === '"') aspas = !aspas;
+    else if (ch === sep && !aspas) { out.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur.trim()); return out;
+}
+// Saldo final do extrato: o do lançamento mais recente (o arquivo pode vir em ordem crescente ou decrescente)
+function saldoFinal(lista) {
+  const ok = lista.filter(x => x.data && !isNaN(x.saldo));
+  if (!ok.length) return null;
+  const x = ok[0].data <= ok[ok.length - 1].data ? ok[ok.length - 1] : ok[0];
+  return { valor: x.saldo, data: x.data };
+}
 function parseCSV(txt) {
-  return txt.split(/\r?\n/).map(l => l.split(";")).filter(c => c.length >= 3).map(c => ({
-    data: parseData(c[0]), desc: c.slice(1, -1).join(";").replace(/"/g, "").trim(), valor: parseValor(c[c.length - 1])
-  })).filter(l => l.data && !isNaN(l.valor) && l.valor !== 0);
+  const brutas = txt.split(/\r?\n/).filter(l => l.trim());
+  const sep = [";", "\t", ","].find(s => brutas.filter(l => dividirCSV(l, s).length >= 3).length >= brutas.length / 2) || ";";
+  const rows = brutas.map(l => dividirCSV(l, sep));
+  // Procura a linha de cabeçalho (Data / Descrição / Valor / Saldo...) para saber qual coluna é qual
+  const iCab = rows.slice(0, 20).findIndex(r => r.some(c => /^(data|dt)/.test(semAcento(c))) && r.some(c => /valor|quantia|credito|debito/.test(semAcento(c))));
+  let col;
+  if (iCab >= 0) {
+    const cab = rows[iCab].map(semAcento), acha = re => cab.findIndex(c => re.test(c)), iData = acha(/^(data|dt)/);
+    col = { data: iData, valor: cab.findIndex(c => /valor|quantia/.test(c) && !/saldo/.test(c)), saldo: acha(/^saldo/),
+      cred: acha(/^credito/), deb: acha(/^debito/), desc: cab.map((c, i) => i !== iData && /descri|histor|lancamento|detalhe|memo|estabelecimento|titulo/.test(c) ? i : -1).filter(i => i >= 0) };
+  } else {
+    // sem cabeçalho: data;descrição;valor
+    const n = Math.max(...rows.map(r => r.length));
+    col = { data: 0, valor: n - 1, saldo: -1, cred: -1, deb: -1, desc: Array.from({ length: n - 2 }, (_, i) => i + 1) };
+  }
+  const todas = rows.slice(iCab + 1).map(r => {
+    const valor = col.valor >= 0 ? parseValor(r[col.valor]) : round2((parseValor(r[col.cred]) || 0) - Math.abs(parseValor(r[col.deb]) || 0));
+    return { data: parseData(r[col.data]), desc: col.desc.map(i => r[i]).filter(Boolean).join(" · "), valor, saldo: col.saldo >= 0 ? parseValor(r[col.saldo]) : NaN };
+  }).filter(l => l.data);
+  // Sem coluna de saldo, usa as linhas "SALDO DO DIA" (a "SALDO ANTERIOR" é o saldo de abertura)
+  const saldo = saldoFinal(col.saldo >= 0 ? todas : todas.filter(l => ehSaldo(l.desc) && !/anterior/i.test(l.desc)).map(l => ({ ...l, saldo: l.valor })));
+  const linhas = todas.filter(l => !ehSaldo(l.desc) && !isNaN(l.valor) && l.valor !== 0).map(({ saldo, ...l }) => l);
+  return { linhas, saldo };
 }
 function parseOFX(txt) {
-  return [...txt.matchAll(/<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi)].map(m => {
+  const linhas = [...txt.matchAll(/<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi)].map(m => {
     const t = tag => (m[1].match(new RegExp(`<${tag}>([^<\\r\\n]*)`, "i")) || [])[1]?.trim() || "";
     const d = t("DTPOSTED");
     return { data: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, desc: t("MEMO") || t("NAME"),
       valor: round2(parseFloat(t("TRNAMT").replace(",", "."))), fitid: t("FITID") };
-  }).filter(l => /^\d{4}-\d{2}-\d{2}$/.test(l.data) && !isNaN(l.valor));
+  }).filter(l => /^\d{4}-\d{2}-\d{2}$/.test(l.data) && !isNaN(l.valor) && l.valor !== 0 && !ehSaldo(l.desc));
+  const bal = txt.match(/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)[\s\S]*?<DTASOF>(\d{8})/i);
+  const saldo = bal ? { valor: round2(parseFloat(bal[1].trim().replace(",", "."))), data: `${bal[2].slice(0, 4)}-${bal[2].slice(4, 6)}-${bal[2].slice(6, 8)}` } : null;
+  return { linhas, saldo: saldo && !isNaN(saldo.valor) ? saldo : null };
 }
 async function lerTexto(arq) {
   const buf = await arq.arrayBuffer();
@@ -998,7 +1056,23 @@ function renderPix() {
   $("listaPixTerceiros").innerHTML = linhas(db.pix.filter(p => p.dono !== "minha"), "Nenhuma chave de terceiros cadastrada.");
 }
 
+// Diferença entre o saldo do extrato e o app na data do extrato; null se o banco ainda não tem saldo de extrato
+function difSaldo(b) {
+  const s = b.saldoExtrato;
+  if (!s) return null;
+  const app = saldoBanco(b, s.data), pend = soma(db.extrato.filter(l => !l.conc && l.bancoId === b.id && l.data <= s.data));
+  return { app, pend, dif: round2(s.valor - app - pend) };
+}
 function renderExtrato() {
+  $("listaSaldos").innerHTML = db.bancos.length ? db.bancos.map(b => {
+    const d = difSaldo(b);
+    if (!d) return `<tr><td>${esc(b.nome)}</td><td colspan="5"><small>Importe um extrato com saldo (OFX, ou CSV com coluna/linha de saldo) para comparar.</small></td></tr>`;
+    return `<tr><td>${esc(b.nome)}</td><td class="num">${fmt(b.saldoExtrato.valor)} <small>em ${dataBR(b.saldoExtrato.data)}</small></td>
+      <td class="num">${fmt(d.app)}</td><td class="num">${fmt(d.pend)}</td>
+      <td class="num ${d.dif ? "neg" : "pos"}">${d.dif ? fmt(d.dif) : "✅ Bate"}</td>
+      <td class="acoes">${d.dif ? btn("igualarSaldo", b.id, "Igualar") : ""}</td></tr>`;
+  }).join("") : vazio(6, "Cadastre suas contas bancárias primeiro.");
+
   const linhas = db.extrato.filter(l => !$("soPend").checked || !l.conc).sort((a, b) => b.data.localeCompare(a.data));
   $("listaExtrato").innerHTML = linhas.length ? linhas.map(l => {
     let sit, acoes;
@@ -1048,6 +1122,7 @@ const aoEnviar = (id, fn) => $(id).addEventListener("submit", e => {
   e.preventDefault();
   if (fn(form(e.target), e.target) === false) return;
   e.target.reset(); padroes(); render();
+  e.target.querySelector("input:not([type=hidden]):not([type=checkbox]), select")?.focus(); // pronto para o próximo cadastro
 });
 
 function iniciarEdicao(tipo, id) {
@@ -1230,7 +1305,9 @@ $("fImport").addEventListener("submit", async e => {
   const f = e.target, arq = f.arq.files[0], bancoId = f.bancoId.value;
   if (!bancoId) { alert("Escolha a conta bancária do extrato."); return; }
   const txt = await lerTexto(arq);
-  const linhas = /<OFX>/i.test(txt) ? parseOFX(txt) : parseCSV(txt);
+  const { linhas, saldo } = /<OFX>/i.test(txt) ? parseOFX(txt) : parseCSV(txt);
+  const banco = achar("bancos", bancoId);
+  if (saldo && !(banco.saldoExtrato?.data > saldo.data)) { banco.saldoExtrato = saldo; salvar("bancos"); }
   // Evita duplicar ao importar o mesmo extrato de novo: pelo FITID do OFX, ou por data+valor+descrição no CSV
   const chave = (b, l) => l.fitid ? `${b}|${l.fitid}` : `${b}|${l.data}|${l.valor}|${l.desc}`;
   const existentes = new Set(db.extrato.map(l => chave(l.bancoId, l)));
@@ -1312,6 +1389,16 @@ const ACOES = {
   excluirAplic: id => { if (!confirm("Excluir esta aplicação e todo o seu histórico de movimentos?")) return; remover("aplic", id); salvar("aplic"); },
   excluirPix: id => { if (!confirm("Excluir esta chave PIX?")) return; remover("pix", id); salvar("pix"); },
   excluirLinha: id => { remover("extrato", id); salvar("extrato"); },
+  apagarPendentes: () => {
+    const n = db.extrato.filter(l => !l.conc).length;
+    if (!n || !confirm(`Apagar ${n} lançamento(s) pendente(s) do extrato? Os conciliados ficam. Depois é só importar o arquivo de novo.`)) return;
+    db.extrato = db.extrato.filter(l => l.conc); salvar("extrato");
+  },
+  igualarSaldo: id => {
+    const b = achar("bancos", id), d = difSaldo(b);
+    if (!confirm(`Ajustar o saldo inicial de “${b.nome}” em ${fmt(d.dif)} para o app bater com o extrato?`)) return;
+    b.saldoInicial = round2(b.saldoInicial + d.dif); salvar("bancos"); toast("🏦 Saldo ajustado");
+  },
   tirarPrevia: i => { previa.splice(+i, 1); },
   copiar: id => { copiar(achar("pix", id).chave); },
   aporte: id => mover(id, 1),

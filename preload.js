@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('minhasContas', {
   escolherPasta: () => ipcRenderer.invoke('backup:escolher'),
   abrirPasta: pasta => ipcRenderer.invoke('backup:abrir', pasta),
   abrirComWindows: ligar => ipcRenderer.invoke('login', ligar), // sem argumento: só consulta
-  usuario: () => ipcRenderer.invoke('usuario')
+  usuario: () => ipcRenderer.invoke('usuario'),
+  refocar: () => ipcRenderer.send('refocar')
 });
