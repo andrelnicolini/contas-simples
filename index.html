@@ -235,6 +235,13 @@ html:not(.desktop) .so-desktop { display: none !important; }
       <div class="panel" data-bloco="maiores"><h2>Maiores despesas do mês</h2><div id="gMaiores"></div></div>
       <div class="panel" data-bloco="andamento"><h2>Andamento do mês</h2><div id="gAndamento"></div></div>
       <div class="panel" data-bloco="proximos"><h2>Próximos 7 dias</h2><table><tbody id="proximos"></tbody></table></div>
+      <div class="panel largo" data-bloco="todas">
+        <div class="topo" style="margin-bottom:8px"><h2 style="margin:0">Contas a pagar (todos os meses)</h2>
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="todasPagas"> Mostrar pagas</label></div>
+        <table><thead><tr><th>Conta</th><th>Categoria</th><th>Vencimento</th><th>Banco</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead>
+        <tbody id="listaTodas"></tbody></table>
+        <p class="hint" id="totTodas"></p>
+      </div>
     </div>
   </section>
 
@@ -545,7 +552,7 @@ const CORES_CAT = ["#2563eb", "#f97316", "#0891b2", "#7c3aed", "#dc2626", "#16a3
 const ICONES_CAT = { "Moradia": "🏠", "Energia": "💡", "Água": "💧", "Internet e telefone": "📶", "Cartão de crédito": "💳", "Alimentação": "🍽️",
   "Transporte": "🚗", "Saúde": "🩺", "Educação": "🎓", "Lazer": "🎉", "Impostos": "🏛️", "Outros": "📦" };
 const BLOCOS = { alertas: "⚠️ Avisos e pendências", cards: "🔢 Resumo em números", fluxo: "📉 Fluxo do mês", meses: "📊 Entradas x saídas (6 meses)",
-  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Entradas por fonte", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias" };
+  categorias: "🏷️ Saídas por categoria", plataformas: "🛍️ Entradas por fonte", maiores: "💸 Maiores despesas", andamento: "✅ Andamento do mês", proximos: "📅 Próximos 7 dias", todas: "🧾 Contas a pagar (todos os meses)" };
 const CFG_PADRAO = { alerta: 3, janela: 10, nome: "", menuCurto: false, menuOrdem: [...document.querySelectorAll("#menu [data-tela]")].map(b => b.dataset.tela), menuOcultos: [], discreto: false, painelOrdem: Object.keys(BLOCOS), painelOcultos: [], notificar: true, ultimoAviso: null, pastaBackup: null, ultimoBackup: null, ...VISUAL_PADRAO };
 const desk = window.minhasContas; // só existe dentro do app instalado (Electron); no navegador fica undefined
 if (desk) document.documentElement.classList.add("desktop");
@@ -943,6 +950,10 @@ function renderPainel(m) {
   ].filter(x => dias(hoje(), x.d) <= 7).sort((a, b) => a.d.localeCompare(b.d));
   $("proximos").innerHTML = prox.length ? prox.map(x => `<tr><td>${dataBR(x.d)}</td><td>${esc(x.t)}</td><td class="num ${x.v < 0 ? "neg" : "pos"}">${fmt(x.v)}</td><td>${tag(x.s)}</td></tr>`).join("")
     : vazio(4, "Nada pendente para os próximos 7 dias. 🎉");
+  const todas = db.contas.filter(c => $("todasPagas").checked || !c.paga).sort((a, b) => a.venc.localeCompare(b.venc));
+  $("listaTodas").innerHTML = todas.length ? todas.map(linhaConta).join("") : vazio(7, "Nenhuma conta a pagar. 🎉");
+  const aberto = db.contas.filter(c => !c.paga);
+  $("totTodas").textContent = `${aberto.length} conta(s) em aberto · ${fmt(soma(aberto))} a pagar`;
 }
 
 function lancamentosMes(m) {
@@ -971,6 +982,11 @@ function renderRelatorio(m) {
     <td class="num ${x.valor < 0 ? "neg" : "pos"}">${fmt(x.valor)}</td><td>${tag(x.sit)}</td></tr>`).join("") : vazio(7, "Nenhum lançamento neste mês.");
 }
 
+// Linha da tabela de contas: usada na tela Contas a pagar e no dashboard
+const linhaConta = c => `<tr>
+    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td>${chipCat(c.catId)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
+    <td class="num">${fmt(c.valor)}</td><td>${tag(statusConta(c))}</td>
+    <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`;
 function renderContas(m) {
   const cm = contasDoMes(m), tot = soma(cm), pago = soma(cm.filter(c => c.paga));
   $("cardsContas").innerHTML = cards([["Total do mês", fmt(tot), `${cm.length} conta(s)`], ["Já pago", fmt(pago)], ["Falta pagar", fmt(round2(tot - pago))],
@@ -987,10 +1003,7 @@ function renderContas(m) {
   const lista = cm.filter(c => (!busca || c.desc.toLowerCase().includes(busca))
     && (fc === "*" || (c.catId || "-") === fc)
     && (!fs || (fs === "aberta" ? !c.paga && statusConta(c) !== "vencida" : statusConta(c) === fs)));
-  $("listaContas").innerHTML = lista.length ? lista.map(c => { const s = statusConta(c); return `<tr>
-    <td>${c.fixaId ? '<span title="Conta fixa mensal" aria-label="Conta fixa">🔁</span> ' : ""}${esc(c.desc)}</td><td>${chipCat(c.catId)}</td><td>${dataBR(c.venc)}</td><td>${esc(nomeBanco(c.bancoId))}</td>
-    <td class="num">${fmt(c.valor)}</td><td>${tag(s)}</td>
-    <td class="acoes">${btn("pagar", c.id, c.paga ? "↩️ Desfazer" : "✅ Pagar")}${btn("editarConta", c.id, "✏️", `aria-label="Editar ${esc(c.desc)}"`)}${btn("excluirConta", c.id, "🗑", `aria-label="Excluir ${esc(c.desc)}"`)}</td></tr>`; }).join("")
+  $("listaContas").innerHTML = lista.length ? lista.map(linhaConta).join("")
     : vazio(7, cm.length ? "Nenhuma conta com esses filtros." : "Nenhuma conta neste mês. Cadastre acima ou use ◀ ▶ para ver outros meses.");
   // prévia do lote
   $("previa").hidden = !previa.length;
@@ -1127,6 +1140,7 @@ const aoEnviar = (id, fn) => $(id).addEventListener("submit", e => {
 
 function iniciarEdicao(tipo, id) {
   editando = { tipo, id };
+  irPara(tipo === "conta" ? "contas" : "receb"); // pode vir do dashboard
   if (tipo === "conta") {
     const c = db.contas.find(x => x.id === id), f = $("fConta");
     modoConta = "uma"; render();
@@ -1438,7 +1452,7 @@ document.addEventListener("click", e => {
 // tooltip dos gráficos
 document.addEventListener("mouseover", e => { const t = e.target.closest("[data-tip]"); $("tip").hidden = !t; if (t) $("tip").textContent = t.dataset.tip; });
 document.addEventListener("mousemove", e => { if (!$("tip").hidden) { $("tip").style.left = Math.min(e.clientX + 14, innerWidth - 220) + "px"; $("tip").style.top = e.clientY + 14 + "px"; } });
-["fBusca", "fCat", "fStatus", "soPend", "mes"].forEach(id => $(id).addEventListener("input", render));
+["fBusca", "fCat", "fStatus", "soPend", "todasPagas", "mes"].forEach(id => $(id).addEventListener("input", render));
 $("mesAnt").addEventListener("click", () => mudarMes(-1));
 $("mesProx").addEventListener("click", () => mudarMes(1));
 $("mesHoje").addEventListener("click", () => { $("mes").value = hoje().slice(0, 7); render(); });
