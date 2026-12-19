@@ -317,7 +317,7 @@ html:not(.desktop) .so-desktop { display: none !important; }
       <p class="hint">Encerrar para de criar os próximos meses (as contas já criadas continuam). Para criar uma conta fixa, marque “🔁 Conta fixa” ao cadastrar.</p>
     </details>
     <details class="panel nao-imprimir" id="boxCats">
-      <summary>🏷️ Minhas categorias</summary>
+      <summary>🏷️ Minhas categorias — criar, renomear, mudar cor e ícone</summary>
       <form class="botoes" id="fCatNova" style="margin:12px 0">
         <input name="nome" required maxlength="40" placeholder="Nova categoria" aria-label="Nome da nova categoria">
         <button class="primary">Adicionar categoria</button>
@@ -905,7 +905,7 @@ function render() {
   $("subtitulo").textContent = COM_MES.includes(tela) ? nomeMes(m) : "";
   const selB = opcoes(db.bancos, "— nenhuma —"), selC = opcoes(db.cats, "Sem categoria");
   document.querySelectorAll(".selBanco").forEach(s => { const v = s.value; s.innerHTML = selB; s.value = v; });
-  document.querySelectorAll(".selCat").forEach(s => { const v = s.value; s.innerHTML = selC; s.value = v; });
+  document.querySelectorAll(".selCat").forEach(s => { const v = s.value; s.innerHTML = selC + `<option value="__nova">➕ Criar nova categoria…</option>`; s.value = v; });
   const fc = $("fCat").value || "*";
   $("fCat").innerHTML = `<option value="*">Todas as categorias</option><option value="-">Sem categoria</option>` + opcoes(db.cats);
   $("fCat").value = fc;
@@ -1227,10 +1227,22 @@ $("listaPlats").addEventListener("change", e => {
   db.receb.forEach(r => { if (r.origem === x.nome) r.origem = novo; }); // comissões guardam o nome da plataforma
   x.nome = novo; salvar("plats", "receb"); render(); toast("🛍️ Fonte renomeada");
 });
+// "➕ Criar nova categoria…" no campo Categoria abre o quadro de categorias (o Electron não tem prompt())
+let catPara = null;
+document.addEventListener("change", e => {
+  const s = e.target;
+  if (!s.classList?.contains("selCat") || s.value !== "__nova") return;
+  s.value = ""; catPara = s;
+  $("boxCats").open = true; $("boxCats").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("fCatNova").nome.focus();
+});
 aoEnviar("fCatNova", d => {
   const nome = d.nome.trim();
   if (db.cats.some(c => c.nome.toLowerCase() === nome.toLowerCase())) { alert("Já existe uma categoria com esse nome."); return false; }
-  db.cats.push({ id: uid(), nome, cor: CORES_CAT[db.cats.length % CORES_CAT.length], icone: "🏷️" }); salvar("cats"); toast("🏷️ Categoria adicionada");
+  const id = uid();
+  db.cats.push({ id, nome, cor: CORES_CAT[db.cats.length % CORES_CAT.length], icone: "🏷️" }); salvar("cats"); toast("🏷️ Categoria adicionada");
+  // veio do campo Categoria de um cadastro: já seleciona a nova e volta para lá
+  if (catPara) { const s = catPara; catPara = null; setTimeout(() => { s.value = id; s.scrollIntoView({ behavior: "smooth", block: "center" }); s.focus(); }); }
 });
 $("listaCats").addEventListener("change", e => {
   const { cor, icone } = e.target.dataset;
